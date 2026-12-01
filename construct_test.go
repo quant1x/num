@@ -51,7 +51,7 @@ const (
 )
 
 func BenchmarkRepeat_release(b *testing.B) {
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		Repeat[float64](1.1, benchRepeatTimes)
 	}
 }
@@ -60,7 +60,7 @@ func BenchmarkRepeat_release_avx2_float32(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(true)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		Repeat[float32](1.1, benchRepeatTimes)
 	}
 }
@@ -68,7 +68,7 @@ func BenchmarkRepeat_release_avx2_float64(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(true)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		Repeat[float64](1.1, benchRepeatTimes)
 	}
 }
@@ -77,7 +77,7 @@ func BenchmarkRepeat_release_noavx2_float32(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(false)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		Repeat[float32](1.1, benchRepeatTimes)
 	}
 }
@@ -85,7 +85,7 @@ func BenchmarkRepeat_release_noavx2_float64(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(false)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		Repeat[float64](1.1, benchRepeatTimes)
 	}
 }
@@ -94,7 +94,7 @@ func BenchmarkRepeat_v1_avx2_float32(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(true)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v1Repeat[float32](1.1, benchRepeatTimes)
 	}
 }
@@ -102,7 +102,7 @@ func BenchmarkRepeat_v1_avx2_float64(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(true)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v1Repeat[float64](1.1, benchRepeatTimes)
 	}
 }
@@ -111,7 +111,7 @@ func BenchmarkRepeat_v1_noavx2_float32(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(false)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v1Repeat[float32](1.1, benchRepeatTimes)
 	}
 }
@@ -119,7 +119,7 @@ func BenchmarkRepeat_v1_noavx2_float64(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(false)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v1Repeat[float64](1.1, benchRepeatTimes)
 	}
 }
@@ -128,7 +128,7 @@ func BenchmarkRepeat_v2_noavx2_float32(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(false)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v2Repeat[float32](1.1, benchRepeatTimes)
 	}
 }
@@ -137,7 +137,7 @@ func BenchmarkRepeat_v2_noavx2_float64(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(false)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v2Repeat[float64](1.1, benchRepeatTimes)
 	}
 }
@@ -146,7 +146,7 @@ func BenchmarkRepeat_v2_float32_avx2(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(true)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v2Repeat[float32](1.1, benchRepeatTimes)
 	}
 }
@@ -155,43 +155,43 @@ func BenchmarkRepeat_v2_float64_avx2(b *testing.B) {
 	useAvx2 := GetAvx2Enabled()
 	SetAvx2Enabled(true)
 	defer SetAvx2Enabled(useAvx2)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v2Repeat[float64](1.1, benchRepeatTimes)
 	}
 }
 
 func BenchmarkRepeat_v3_float32(b *testing.B) {
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v3Repeat[float32](1.1, benchRepeatTimes)
 	}
 }
 
 func BenchmarkRepeat_v3_float64(b *testing.B) {
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v3Repeat[float64](1.1, benchRepeatTimes)
 	}
 }
 
 func BenchmarkRepeat_v4_float32(b *testing.B) {
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v4Repeat[float32](1.1, benchRepeatTimes)
 	}
 }
 
 func BenchmarkRepeat_v4_float64(b *testing.B) {
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v4Repeat[float64](1.1, benchRepeatTimes)
 	}
 }
 
 func BenchmarkRepeat_v5_float32(b *testing.B) {
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v5Repeat[float32](1.1, benchRepeatTimes)
 	}
 }
 
 func BenchmarkRepeat_v5_float64(b *testing.B) {
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v5Repeat[float64](1.1, benchRepeatTimes)
 	}
 }

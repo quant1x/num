@@ -123,7 +123,7 @@ func BenchmarkAdd_release(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	x := slices.Clone(testDataFloat64)
 	y := slices.Clone(testDataFloat64y)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		_ = Add(x, y)
 	}
 }
@@ -132,7 +132,7 @@ func BenchmarkAdd_v1(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	x := slices.Clone(testDataFloat64)
 	y := slices.Clone(testDataFloat64y)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		_ = v1Add(x, y)
 	}
 }

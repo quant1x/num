@@ -109,7 +109,7 @@ func BenchmarkLogic(b *testing.B) {
 		y := RandomBool(size, 0.5)
 
 		b.Run(fmt.Sprintf("go_not_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -117,7 +117,7 @@ func BenchmarkLogic(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_not_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -125,7 +125,7 @@ func BenchmarkLogic(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("go_and_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -133,7 +133,7 @@ func BenchmarkLogic(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_and_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -151,32 +151,32 @@ func BenchmarkAllAnyNone(b *testing.B) {
 		y[size/2] = true
 
 		b.Run(fmt.Sprintf("go_all_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				All_Go(x)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_all_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				All_AVX2(x)
 			}
 		})
 		b.Run(fmt.Sprintf("go_any_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Any_Go(y)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_any_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Any_AVX2(y)
 			}
 		})
 		b.Run(fmt.Sprintf("go_none_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				None_Go(y)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_none_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				None_AVX2(y)
 			}
 		})
@@ -188,12 +188,12 @@ func BenchmarkCount(b *testing.B) {
 		x := RandomBool(size, 0.5)
 
 		b.Run(fmt.Sprintf("go_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Count_Go(x)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Count_AVX2(x)
 			}
 		})

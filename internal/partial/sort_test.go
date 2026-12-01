@@ -73,7 +73,7 @@ func BenchmarkSort(b *testing.B) {
 			x = append(x, rand.Intn(size/10))
 		}
 		b.Run(fmt.Sprintf("sort.Slice_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()
@@ -81,7 +81,7 @@ func BenchmarkSort(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("slices.Sort_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()
@@ -89,7 +89,7 @@ func BenchmarkSort(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("slices.SortFunc_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()
@@ -97,7 +97,7 @@ func BenchmarkSort(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("partial.Sort_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()
@@ -105,7 +105,7 @@ func BenchmarkSort(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("partial.SortFunc_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()

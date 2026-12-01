@@ -69,23 +69,23 @@ func BenchmarkMat4Mul(b *testing.B) {
 	dst := make([]float64, 16)
 	dst32 := make([]float32, 16)
 
-	b.Run(fmt.Sprintf("go_f64"), func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+	b.Run("go_f64", func(b *testing.B) {
+		for b.Loop() {
 			Mat4Mul_Go(dst, x, y)
 		}
 	})
-	b.Run(fmt.Sprintf("go_f32"), func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+	b.Run("go_f32", func(b *testing.B) {
+		for b.Loop() {
 			Mat4Mul_Go(dst32, x32, y32)
 		}
 	})
-	b.Run(fmt.Sprintf("avx2_f64"), func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+	b.Run("avx2_f64", func(b *testing.B) {
+		for b.Loop() {
 			Mat4Mul_AVX2_F64(dst, x, y)
 		}
 	})
-	b.Run(fmt.Sprintf("avx2_f32"), func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
+	b.Run("avx2_f32", func(b *testing.B) {
+		for b.Loop() {
 			Mat4Mul_AVX2_F32(dst32, x32, y32)
 		}
 	})
@@ -101,7 +101,7 @@ func BenchmarkMatMul(b *testing.B) {
 				y32 := Random[float32](n * p)
 
 				b.Run(fmt.Sprintf("go_f64_%d_%d_%d", m, n, p), func(b *testing.B) {
-					for i := 0; i < b.N; i++ {
+					for b.Loop() {
 						b.StopTimer()
 						dst := make([]float64, m*p)
 						b.StartTimer()
@@ -109,7 +109,7 @@ func BenchmarkMatMul(b *testing.B) {
 					}
 				})
 				b.Run(fmt.Sprintf("go_f32_%d_%d_%d", m, n, p), func(b *testing.B) {
-					for i := 0; i < b.N; i++ {
+					for b.Loop() {
 						b.StopTimer()
 						dst32 := make([]float32, m*p)
 						b.StartTimer()
@@ -117,7 +117,7 @@ func BenchmarkMatMul(b *testing.B) {
 					}
 				})
 				b.Run(fmt.Sprintf("go_parallel_f64_%d_%d_%d", m, n, p), func(b *testing.B) {
-					for i := 0; i < b.N; i++ {
+					for b.Loop() {
 						b.StopTimer()
 						dst := make([]float64, m*p)
 						b.StartTimer()
@@ -125,7 +125,7 @@ func BenchmarkMatMul(b *testing.B) {
 					}
 				})
 				b.Run(fmt.Sprintf("go_parallel_f32_%d_%d_%d", m, n, p), func(b *testing.B) {
-					for i := 0; i < b.N; i++ {
+					for b.Loop() {
 						b.StopTimer()
 						dst32 := make([]float32, m*p)
 						b.StartTimer()
@@ -133,7 +133,7 @@ func BenchmarkMatMul(b *testing.B) {
 					}
 				})
 				b.Run(fmt.Sprintf("avx2_f64_%d_%d_%d", m, n, p), func(b *testing.B) {
-					for i := 0; i < b.N; i++ {
+					for b.Loop() {
 						b.StopTimer()
 						dst := make([]float64, m*p)
 						b.StartTimer()
@@ -141,7 +141,7 @@ func BenchmarkMatMul(b *testing.B) {
 					}
 				})
 				b.Run(fmt.Sprintf("avx2_f32_%d_%d_%d", m, n, p), func(b *testing.B) {
-					for i := 0; i < b.N; i++ {
+					for b.Loop() {
 						b.StopTimer()
 						dst32 := make([]float32, m*p)
 						b.StartTimer()
@@ -149,7 +149,7 @@ func BenchmarkMatMul(b *testing.B) {
 					}
 				})
 				b.Run(fmt.Sprintf("avx2_parallel_f64_%d_%d_%d", m, n, p), func(b *testing.B) {
-					for i := 0; i < b.N; i++ {
+					for b.Loop() {
 						b.StopTimer()
 						dst := make([]float64, m*p)
 						b.StartTimer()
@@ -157,7 +157,7 @@ func BenchmarkMatMul(b *testing.B) {
 					}
 				})
 				b.Run(fmt.Sprintf("avx2_parallel_f32_%d_%d_%d", m, n, p), func(b *testing.B) {
-					for i := 0; i < b.N; i++ {
+					for b.Loop() {
 						b.StopTimer()
 						dst := make([]float32, m*p)
 						b.StartTimer()

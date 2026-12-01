@@ -91,69 +91,69 @@ const (
 
 func BenchmarkToBytes_release(b *testing.B) {
 	x := float64(1.1)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		ToBytes[float64](x)
 	}
 }
 
 func BenchmarkToBytes_v0_float64(b *testing.B) {
 	x := float64(1.1)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v0ToBytes[float64](x)
 	}
 }
 
 func BenchmarkToBytes_v1copy_float64(b *testing.B) {
 	x := float64(1.1)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v1ToBytes_copy(x)
 	}
 }
 func BenchmarkToBytes_v1nocopy_float64(b *testing.B) {
 	x := float64(1.1)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v1ToBytes_nocopy(x)
 	}
 }
 
 func BenchmarkToBytes_v1_float64_2(b *testing.B) {
 	x := float64(1.1)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		f64ToBytes(x)
 	}
 }
 
 func BenchmarkToBytes_v2_float64(b *testing.B) {
 	x := float64(1.1)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v2ToBytes[float64](x)
 	}
 }
 
 func BenchmarkToBytes_v3_float64(b *testing.B) {
 	x := float64(1.1)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v3ToBytes[float64](x)
 	}
 }
 
 func BenchmarkToSlice_release(b *testing.B) {
 	data := ToBytes[float64](1.1)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		ToSlice[float64](data, 1)
 	}
 }
 
 func BenchmarkToSlice_v0(b *testing.B) {
 	data := ToBytes[float64](1.1)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v0ToSlice[float64](data, 1)
 	}
 }
 
 func BenchmarkToSlice_v1(b *testing.B) {
 	data := ToBytes[float64](1.1)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v1ToSlice[float64](data, 1)
 	}
 }

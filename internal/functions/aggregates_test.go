@@ -54,42 +54,42 @@ func BenchmarkSumProd(b *testing.B) {
 		x32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("go_sum_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Sum_Go(x)
 			}
 		})
 		b.Run(fmt.Sprintf("go_sum_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Sum_Go(x32)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_sum_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Sum_AVX2_F64(x)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_sum_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Sum_AVX2_F32(x32)
 			}
 		})
 		b.Run(fmt.Sprintf("go_cumsum_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				CumSum_Go(x)
 			}
 		})
 		b.Run(fmt.Sprintf("go_cumsum_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				CumSum_Go(x32)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_cumsum_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				CumSum_AVX2_F64(x)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_cumsum_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				CumSum_AVX2_F32(x32)
 			}
 		})
@@ -102,22 +102,22 @@ func BenchmarkQuantile(b *testing.B) {
 		x32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Quantile_Go(x, 0.421)
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Quantile_Go(x32, 0.421)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Quantile_AVX2_F64(x, 0.421)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Quantile_AVX2_F32(x32, 0.421)
 			}
 		})

@@ -490,13 +490,13 @@ func TestPCGSourceRoundTrip(t *testing.T) {
 
 func BenchmarkSource(b *testing.B) {
 	rng := NewSource(0)
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		rng.Uint64()
 	}
 }
 
 func BenchmarkInt63Threadsafe(b *testing.B) {
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		Int63()
 	}
 }
@@ -511,63 +511,63 @@ func BenchmarkInt63ThreadsafeParallel(b *testing.B) {
 
 func BenchmarkInt63Unthreadsafe(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Int63()
 	}
 }
 
 func BenchmarkIntn1000(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Intn(1000)
 	}
 }
 
 func BenchmarkInt63n1000(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Int63n(1000)
 	}
 }
 
 func BenchmarkInt31n1000(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Int31n(1000)
 	}
 }
 
 func BenchmarkFloat32(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Float32()
 	}
 }
 
 func BenchmarkFloat64(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Float64()
 	}
 }
 
 func BenchmarkPerm3(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Perm(3)
 	}
 }
 
 func BenchmarkPerm30(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Perm(30)
 	}
 }
 
 func BenchmarkPerm30ViaShuffle(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		p := make([]int, 30)
 		for i := range p {
 			p[i] = i
@@ -580,7 +580,7 @@ func BenchmarkPerm30ViaShuffle(b *testing.B) {
 // to measure just the shuffling overhead.
 func BenchmarkShuffleOverhead(b *testing.B) {
 	r := New(NewSource(1))
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Shuffle(52, func(i, j int) {
 			if i < 0 || i >= 52 || j < 0 || j >= 52 {
 				b.Fatalf("bad swap(%d, %d)", i, j)
@@ -593,7 +593,7 @@ func BenchmarkRead3(b *testing.B) {
 	r := New(NewSource(1))
 	buf := make([]byte, 3)
 	b.ResetTimer()
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Read(buf)
 	}
 }
@@ -602,7 +602,7 @@ func BenchmarkRead64(b *testing.B) {
 	r := New(NewSource(1))
 	buf := make([]byte, 64)
 	b.ResetTimer()
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Read(buf)
 	}
 }
@@ -611,7 +611,7 @@ func BenchmarkRead1000(b *testing.B) {
 	r := New(NewSource(1))
 	buf := make([]byte, 1000)
 	b.ResetTimer()
-	for n := b.N; n > 0; n-- {
+	for b.Loop() {
 		r.Read(buf)
 	}
 }

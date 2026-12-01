@@ -151,22 +151,22 @@ func BenchmarkMax(b *testing.B) {
 		x32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Max_Go(x)
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Max_Go(x32)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Max_AVX2_F64(x)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Max_AVX2_F32(x32)
 			}
 		})
@@ -181,7 +181,7 @@ func BenchmarkMaximum(b *testing.B) {
 		y32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -189,7 +189,7 @@ func BenchmarkMaximum(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -197,7 +197,7 @@ func BenchmarkMaximum(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -205,7 +205,7 @@ func BenchmarkMaximum(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -221,22 +221,22 @@ func BenchmarkArgMax(b *testing.B) {
 		x32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				ArgMax_Go(x)
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				ArgMax_Go(x32)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				ArgMax_AVX2_F64(x)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				ArgMax_AVX2_F32(x32)
 			}
 		})

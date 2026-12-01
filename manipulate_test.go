@@ -158,7 +158,7 @@ func BenchmarkAlign_release(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	length := benchAlignInitNum + benchAlignLength
 	x := slices.Clone(testDataFloat64)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		Align[float64](x, __nilToFloat64, length)
 	}
 }
@@ -167,7 +167,7 @@ func BenchmarkAlign_v1(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	length := benchAlignInitNum + benchAlignLength
 	x := slices.Clone(testDataFloat64)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v1Align[float64](x, __nilToFloat64, length)
 	}
 }
@@ -176,7 +176,7 @@ func BenchmarkAlign_v2_float32(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	length := benchAlignInitNum + benchAlignLength
 	x := slices.Clone(testDataFloat32)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v2Align[float32](x, __nilToFloat32, length)
 	}
 }
@@ -185,7 +185,7 @@ func BenchmarkAlign_v2_float64(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	length := benchAlignInitNum + benchAlignLength
 	x := slices.Clone(testDataFloat64)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v2Align[float64](x, __nilToFloat64, length)
 	}
 }
@@ -195,7 +195,7 @@ func BenchmarkAlign_v2_avx2_float32(b *testing.B) {
 	SetAvx2Enabled(true)
 	length := benchAlignInitNum + benchAlignLength
 	x := slices.Clone(testDataFloat32)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v2Align[float32](x, __nilToFloat32, length)
 	}
 }
@@ -205,7 +205,7 @@ func BenchmarkAlign_v2_avx2_float64(b *testing.B) {
 	SetAvx2Enabled(true)
 	length := benchAlignInitNum + benchAlignLength
 	x := slices.Clone(testDataFloat64)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		v2Align[float64](x, __nilToFloat64, length)
 	}
 }
@@ -392,7 +392,7 @@ func BenchmarkShift_init(b *testing.B) {
 func BenchmarkShift_release(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Shift(f64s, 1)
 	}
 }
@@ -400,7 +400,7 @@ func BenchmarkShift_release(b *testing.B) {
 func BenchmarkShift_v1(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v1Shift(f64s, 1)
 	}
 }
@@ -408,7 +408,7 @@ func BenchmarkShift_v1(b *testing.B) {
 func BenchmarkShift_v2(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v2Shift(f64s, 1)
 	}
 }
@@ -416,7 +416,7 @@ func BenchmarkShift_v2(b *testing.B) {
 func BenchmarkShift_v3(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v3Shift(f64s, 1)
 	}
 }
@@ -424,7 +424,7 @@ func BenchmarkShift_v3(b *testing.B) {
 func BenchmarkShift_v4(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v4Shift(f64s, 1)
 	}
 }
@@ -523,7 +523,7 @@ func BenchmarkDiff_init(b *testing.B) {
 func BenchmarkDiff_release(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Diff(f64s, 1)
 	}
 }
@@ -531,7 +531,7 @@ func BenchmarkDiff_release(b *testing.B) {
 func BenchmarkDiff_v1(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v1Diff(f64s, 1)
 	}
 }
@@ -539,7 +539,7 @@ func BenchmarkDiff_v1(b *testing.B) {
 func BenchmarkDiff_v2(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v2Diff(f64s, 1)
 	}
 }
@@ -547,7 +547,7 @@ func BenchmarkDiff_v2(b *testing.B) {
 func BenchmarkDiff_v3(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v3Diff(f64s, 1)
 	}
 }
@@ -558,7 +558,7 @@ func BenchmarkDiff_v4(b *testing.B) {
 	SetAvx2Enabled(true)
 	defer SetAvx2Enabled(useAvx2)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v4Diff(f64s, 1)
 	}
 }
@@ -566,7 +566,7 @@ func BenchmarkDiff_v4(b *testing.B) {
 func BenchmarkDiff_v5(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v5Diff(f64s, 1)
 	}
 }
@@ -574,7 +574,7 @@ func BenchmarkDiff_v5(b *testing.B) {
 func BenchmarkDiff_v6(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v6Diff(f64s, 1)
 	}
 }
@@ -582,7 +582,7 @@ func BenchmarkDiff_v6(b *testing.B) {
 func BenchmarkDiff_v7(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v7Diff(f64s, 1)
 	}
 }
@@ -590,7 +590,7 @@ func BenchmarkDiff_v7(b *testing.B) {
 func BenchmarkDiff_v8(b *testing.B) {
 	testalignOnce.Do(initTestData)
 	f64s := slices.Clone(testDataFloat64)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		v8Diff(f64s, 1)
 	}
 }

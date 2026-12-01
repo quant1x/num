@@ -130,7 +130,7 @@ func BenchmarkN_At(b *testing.B) {
 		V: testDataFloat64,
 		C: 1.23,
 	}
-	for i := 0; i < b.N; i++ {
+	for i := 0; b.Loop(); i++ {
 		_ = param.At(i)
 	}
 }

@@ -197,7 +197,7 @@ func BenchmarkLt(b *testing.B) {
 		dst := make([]bool, size)
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				dst := slices.Clone(dst)
 				b.StartTimer()
@@ -205,7 +205,7 @@ func BenchmarkLt(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				dst := slices.Clone(dst)
 				b.StartTimer()
@@ -213,7 +213,7 @@ func BenchmarkLt(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				dst := slices.Clone(dst)
 				b.StartTimer()
@@ -221,7 +221,7 @@ func BenchmarkLt(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				dst := slices.Clone(dst)
 				b.StartTimer()

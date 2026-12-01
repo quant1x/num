@@ -18,7 +18,7 @@ func TestMemory(t *testing.T) {
 }
 
 func BenchmarkMemData(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		x := 1.1
 		m := MemData(x)
 		b := m.Bytes()

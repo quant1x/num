@@ -737,7 +737,7 @@ func BenchmarkUnarySizes(b *testing.B) {
 	for _, size := range benchSizes {
 		x := testInputPositive(size)
 		b.Run(fmt.Sprintf("avx2_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				_ = Abs(x)
 			}
 		})
@@ -749,7 +749,7 @@ func BenchmarkBinarySizes(b *testing.B) {
 		x := testInputPositive(size)
 		y := testInput(size)
 		b.Run(fmt.Sprintf("avx2_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				_ = Add(x, y)
 			}
 		})
@@ -761,7 +761,7 @@ func BenchmarkReduceSizes(b *testing.B) {
 		x := testInputPositive(size)
 		y := testInput(size)
 		b.Run(fmt.Sprintf("avx2_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				_ = Dot(x, y)
 			}
 		})

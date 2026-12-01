@@ -17,7 +17,7 @@ const (
 
 func BenchmarkRepeat(b *testing.B) {
 	x := make([]float64, benchRepeatTimes)
-	for n := 0; n < b.N; n++ {
+	for b.Loop() {
 		Repeat(x, 1.23, len(x))
 	}
 }

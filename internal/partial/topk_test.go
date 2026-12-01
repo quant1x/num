@@ -115,7 +115,7 @@ func BenchmarkTopK(b *testing.B) {
 		}
 		k := size / 2
 		b.Run(fmt.Sprintf("slices.Sort_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()
@@ -123,7 +123,7 @@ func BenchmarkTopK(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("slices.SortFunc_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()
@@ -131,7 +131,7 @@ func BenchmarkTopK(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("partial.Sort%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()
@@ -139,7 +139,7 @@ func BenchmarkTopK(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("partial.SortFunc%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()
@@ -147,7 +147,7 @@ func BenchmarkTopK(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("partial.TopK_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()
@@ -155,7 +155,7 @@ func BenchmarkTopK(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("partial.TopKFunc_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				y := slices.Clone(x)
 				b.StartTimer()

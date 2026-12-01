@@ -190,22 +190,22 @@ func BenchmarkRepeat(b *testing.B) {
 		a32 := float32(rand.NormFloat64())
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Repeat_Go(x, a, size)
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Repeat_Go(x32, a32, size)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Repeat_AVX2_F64(x, a, size)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Repeat_AVX2_F32(x32, a32, size)
 			}
 		})
@@ -220,22 +220,22 @@ func BenchmarkRange(b *testing.B) {
 		a32 := rand.Float32() * 1e6
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Range_Go(x, a, size)
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Range_Go(x32, a32, size)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Range_AVX2_F64(x, a, size)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Range_AVX2_F32(x32, a32, size)
 			}
 		})
@@ -251,22 +251,22 @@ func BenchmarkFrom(b *testing.B) {
 		_ = y
 
 		b.Run(fmt.Sprintf("go_f64_int32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				FromNumber_Go(x, y32)
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_int32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				FromNumber_Go(x32, y32)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_int32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				FromInt32_AVX2_F64(x, y32)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_int32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				FromInt32_AVX2_F32(x32, y32)
 			}
 		})
@@ -282,22 +282,22 @@ func BenchmarkTo(b *testing.B) {
 		_ = x
 
 		b.Run(fmt.Sprintf("go_f64_int32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				ToNumber_Go(x32, y)
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_int32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				ToNumber_Go(x32, y32)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_int32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				ToInt32_AVX2_F64(x32, y)
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_int32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				ToInt32_AVX2_F32(x32, y32)
 			}
 		})
@@ -311,17 +311,17 @@ func BenchmarkZeros(b *testing.B) {
 		x := Random[float64](size)
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Zeros_Go(x, size)
 			}
 		})
 		b.Run(fmt.Sprintf("go_f64_repeat_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				bytes.Repeat([]byte{0}, size)
 			}
 		})
 		b.Run(fmt.Sprintf("go_f64_copy_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				j := 0
 				for ; j < size&int(-512); j += 512 {
 					copy(x[j:j+512], zeros[:])
@@ -330,7 +330,7 @@ func BenchmarkZeros(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Repeat_AVX2_F64(x, 0, size)
 			}
 		})

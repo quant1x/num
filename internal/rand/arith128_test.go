@@ -120,7 +120,7 @@ func BenchmarkPCGMultiply(b *testing.B) {
 		low:  low,
 		high: high,
 	}
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		p.multiply()
 	}
 }

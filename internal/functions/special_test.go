@@ -274,7 +274,7 @@ func BenchmarkPow(b *testing.B) {
 		y32 := RandomRange[float32](-10, 10, size)
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -282,7 +282,7 @@ func BenchmarkPow(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -290,7 +290,7 @@ func BenchmarkPow(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -298,7 +298,7 @@ func BenchmarkPow(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -314,7 +314,7 @@ func BenchmarkSqrt(b *testing.B) {
 		x32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -322,7 +322,7 @@ func BenchmarkSqrt(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -330,7 +330,7 @@ func BenchmarkSqrt(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -338,7 +338,7 @@ func BenchmarkSqrt(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -354,7 +354,7 @@ func BenchmarkRound(b *testing.B) {
 		x32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -362,7 +362,7 @@ func BenchmarkRound(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -370,7 +370,7 @@ func BenchmarkRound(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x := slices.Clone(x)
 				b.StartTimer()
@@ -378,7 +378,7 @@ func BenchmarkRound(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -393,7 +393,7 @@ func BenchmarkSinCos(b *testing.B) {
 		x32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -401,7 +401,7 @@ func BenchmarkSinCos(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -416,7 +416,7 @@ func BenchmarkExpLog(b *testing.B) {
 		x32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("go_exp_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -424,7 +424,7 @@ func BenchmarkExpLog(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_exp_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -432,7 +432,7 @@ func BenchmarkExpLog(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("go_log_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()
@@ -440,7 +440,7 @@ func BenchmarkExpLog(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("avx2_log_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				b.StopTimer()
 				x32 := slices.Clone(x32)
 				b.StartTimer()

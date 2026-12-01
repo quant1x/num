@@ -44,42 +44,42 @@ func BenchmarkCosineSimilarity(b *testing.B) {
 		y32 := Random[float32](size)
 
 		b.Run(fmt.Sprintf("dot_go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Dot_Go(x, y)
 			}
 		})
 		b.Run(fmt.Sprintf("dot_go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Dot_Go(x32, y32)
 			}
 		})
 		b.Run(fmt.Sprintf("dot_avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Dot_AVX2_F64(x, y)
 			}
 		})
 		b.Run(fmt.Sprintf("dot_avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				Dot_AVX2_F32(x32, y32)
 			}
 		})
 		b.Run(fmt.Sprintf("cosim_go_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				CosineSimilarity_Go_F64(x, y)
 			}
 		})
 		b.Run(fmt.Sprintf("cosim_go_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				CosineSimilarity_Go_F32(x32, y32)
 			}
 		})
 		b.Run(fmt.Sprintf("cosim_avx2_f64_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				CosineSimilarity_AVX2_F64(x, y)
 			}
 		})
 		b.Run(fmt.Sprintf("cosim_avx2_f32_%d", size), func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				CosineSimilarity_AVX2_F32(x32, y32)
 			}
 		})
