@@ -210,6 +210,7 @@ go test ./internal/functions/ -run TestSumProd -v
 go vet . ./binary/ ./math32/ ./internal/functions/ ./x32/ ./x64/ ./vectors/ ./kind/ ./io/ ./cmd/numctl/
 gofmt -l .
 python -m ruff check .       # Python spec；配置见仓库根 ruff.toml
+pyright                      # Python 类型检查；配置见仓库根 pyrightconfig.json
 ```
 
 C++ 侧：

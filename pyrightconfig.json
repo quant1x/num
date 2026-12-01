@@ -1,0 +1,14 @@
+{
+  // Python 侧类型检查配置（pyright / basedpyright 共用）。
+  //
+  // 仓库根目录本身就是 `num` 包（CONTRIBUTING §3.1），因此要把仓库的**父目录**
+  // 加进 extraPaths，`import num` 与 `from num import ...` 才能解析。
+  // `temp/` 是一次性脚本的垃圾站（§3.6），`build/` 是轮子/Python 打包的中间产物，
+  // 都不参与类型检查。
+  "include": ["."],
+  "exclude": ["**/node_modules", "**/__pycache__", "temp", "build", ".git", "conanfile.py"],
+  "extraPaths": [".."],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "standard",
+  "reportMissingImports": "error"
+}

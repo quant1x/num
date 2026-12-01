@@ -7,6 +7,10 @@
 #
 # 运行：python -m ruff check .
 
+# `temp/` 是一次性脚本的垃圾站（CONTRIBUTING §3.6），不参与静态检查：
+# `.gitignore` 已排除它，这里再显式声明一次，避免编辑器按单文件路径调用 ruff 时报错。
+extend-exclude = ["temp"]
+
 [lint]
 extend-select = ["A001", "E402"]
 ignore = [

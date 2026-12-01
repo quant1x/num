@@ -391,7 +391,7 @@ func TestAccelParityLogic(t *testing.T) {
 }
 
 func TestToBoolNaNParity(t *testing.T) {
-	values := []float64{0, -0.0, math.NaN(), 2, math.Inf(1)}
+	values := []float64{0, math.Copysign(0, -1), math.NaN(), 2, math.Inf(1)}
 	want := make([]bool, len(values))
 	ToBool_Go(want, values)
 	got := make([]bool, len(values))
@@ -402,7 +402,7 @@ func TestToBoolNaNParity(t *testing.T) {
 		}
 	}
 
-	values32 := []float32{0, -0.0, float32(math.NaN()), 2, float32(math.Inf(1))}
+	values32 := []float32{0, float32(math.Copysign(0, -1)), float32(math.NaN()), 2, float32(math.Inf(1))}
 	want32 := make([]bool, len(values32))
 	ToBool_Go(want32, values32)
 	got32 := make([]bool, len(values32))

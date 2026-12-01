@@ -134,7 +134,7 @@ func TestNumbValues(t *testing.T) {
 func TestNumbRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "round.numb")
-	source := NumbF64([]uint64{3}, []float64{math.NaN(), math.Inf(1), -0.0})
+	source := NumbF64([]uint64{3}, []float64{math.NaN(), math.Inf(1), math.Copysign(0, -1)})
 	if err := WriteNumbFile(path, source); err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestNumbRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !math.IsNaN(values[0]) || !math.IsInf(values[1], 1) || math.Signbit(values[2]) {
+	if !math.IsNaN(values[0]) || !math.IsInf(values[1], 1) || !math.Signbit(values[2]) {
 		t.Fatalf("往返后值不对: %v", values)
 	}
 }

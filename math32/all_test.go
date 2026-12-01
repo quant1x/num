@@ -1410,8 +1410,8 @@ var vfpowSC = [][2]float32{
 	{-1, Inf(-1)},
 	{-1, Inf(1)},
 	{-1, NaN()},
-	{-1 / 2, Inf(-1)},
-	{-1 / 2, Inf(1)},
+	{-0.5, Inf(-1)},
+	{-0.5, Inf(1)},
 	{Copysign(0, -1), Inf(-1)},
 	{Copysign(0, -1), -Pi},
 	{Copysign(0, -1), -3},
@@ -1429,8 +1429,8 @@ var vfpowSC = [][2]float32{
 	{0, Inf(1)},
 	{0, NaN()},
 
-	{1 / 2, Inf(-1)},
-	{1 / 2, Inf(1)},
+	{0.5, Inf(-1)},
+	{0.5, Inf(1)},
 	{1, Inf(-1)},
 	{1, Inf(1)},
 	{1, NaN()},
@@ -2631,91 +2631,91 @@ func TestFloatMinMax(t *testing.T) {
 // Benchmarks
 
 func BenchmarkAcos(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Acos(.5)
 	}
 }
 
 func BenchmarkAcosh(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Acosh(1.5)
 	}
 }
 
 func BenchmarkAsin(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Asin(.5)
 	}
 }
 
 func BenchmarkAsinh(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Asinh(.5)
 	}
 }
 
 func BenchmarkAtan(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Atan(.5)
 	}
 }
 
 func BenchmarkAtanh(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Atanh(.5)
 	}
 }
 
 func BenchmarkAtan2(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Atan2(.5, 1)
 	}
 }
 
 func BenchmarkCbrt(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Cbrt(10)
 	}
 }
 
 func BenchmarkCeil(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Ceil(.5)
 	}
 }
 
 func BenchmarkCopysign(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Copysign(.5, -1)
 	}
 }
 
 func BenchmarkCos(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Cos(.5)
 	}
 }
 
 func BenchmarkCosh(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Cosh(2.5)
 	}
 }
 
 func BenchmarkErf(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Erf(.5)
 	}
 }
 
 func BenchmarkErfc(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Erfc(.5)
 	}
 }
 
 func BenchmarkExp(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Exp(.5)
 	}
 }
@@ -2727,13 +2727,13 @@ func BenchmarkExp(b *testing.B) {
 // }
 
 func BenchmarkExpm1(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Expm1(.5)
 	}
 }
 
 func BenchmarkExp2(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Exp2(.5)
 	}
 }
@@ -2745,187 +2745,187 @@ func BenchmarkExp2(b *testing.B) {
 // }
 
 func BenchmarkAbs(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Abs(.5)
 	}
 }
 
 func BenchmarkDim(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Dim(10, 3)
 	}
 }
 
 func BenchmarkFloor(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Floor(.5)
 	}
 }
 
 func BenchmarkMax(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Max(10, 3)
 	}
 }
 
 func BenchmarkMin(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Min(10, 3)
 	}
 }
 
 func BenchmarkMod(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Mod(10, 3)
 	}
 }
 
 func BenchmarkFrexp(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Frexp(8)
 	}
 }
 
 func BenchmarkGamma(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Gamma(2.5)
 	}
 }
 
 func BenchmarkHypot(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Hypot(3, 4)
 	}
 }
 
 func BenchmarkIlogb(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Ilogb(.5)
 	}
 }
 
 func BenchmarkJ0(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		J0(2.5)
 	}
 }
 
 func BenchmarkJ1(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		J1(2.5)
 	}
 }
 
 func BenchmarkJn(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Jn(2, 2.5)
 	}
 }
 
 func BenchmarkLdexp(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Ldexp(.5, 2)
 	}
 }
 
 func BenchmarkLgamma(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Lgamma(2.5)
 	}
 }
 
 func BenchmarkLog(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Log(.5)
 	}
 }
 
 func BenchmarkLogb(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Logb(.5)
 	}
 }
 
 func BenchmarkLog1p(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Log1p(.5)
 	}
 }
 
 func BenchmarkLog10(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Log10(.5)
 	}
 }
 
 func BenchmarkLog2(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Log2(.5)
 	}
 }
 
 func BenchmarkModf(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Modf(1.5)
 	}
 }
 
 func BenchmarkNextafter(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Nextafter(.5, 1)
 	}
 }
 
 func BenchmarkPowInt(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Pow(2, 2)
 	}
 }
 
 func BenchmarkPowFrac(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Pow(2.5, 1.5)
 	}
 }
 
 func BenchmarkPow10Pos(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Pow10(300)
 	}
 }
 
 func BenchmarkPow10Neg(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Pow10(-300)
 	}
 }
 
 func BenchmarkRemainder(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Remainder(10, 3)
 	}
 }
 
 func BenchmarkSignbit(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Signbit(2.5)
 	}
 }
 
 func BenchmarkSin(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Sin(.5)
 	}
 }
 
 func BenchmarkSincos(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Sincos(.5)
 	}
 }
 
 func BenchmarkSinh(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Sinh(2.5)
 	}
 }
@@ -2935,7 +2935,7 @@ var Global float32
 func BenchmarkSqrt(b *testing.B) {
 	var x, y float32
 	x, y = 0.0, 10.0
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		x += Sqrt(y)
 	}
 	Global = x
@@ -2945,7 +2945,7 @@ func BenchmarkSqrtIndirect(b *testing.B) {
 	var x, y float32
 	x, y = 0.0, 10.0
 	f := Sqrt
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		x += f(y)
 	}
 	Global = x
@@ -2976,7 +2976,7 @@ func isPrime(i int) bool {
 
 func BenchmarkSqrtPrime(b *testing.B) {
 	any := false
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if isPrime(100003) {
 			any = true
 		}
@@ -2987,36 +2987,36 @@ func BenchmarkSqrtPrime(b *testing.B) {
 }
 
 func BenchmarkTan(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Tan(.5)
 	}
 }
 
 func BenchmarkTanh(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Tanh(2.5)
 	}
 }
 func BenchmarkTrunc(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Trunc(.5)
 	}
 }
 
 func BenchmarkY0(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Y0(2.5)
 	}
 }
 
 func BenchmarkY1(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Y1(2.5)
 	}
 }
 
 func BenchmarkYn(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		Yn(2, 2.5)
 	}
 }

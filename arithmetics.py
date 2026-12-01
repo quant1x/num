@@ -12,7 +12,10 @@ Number = int | float
 
 
 def _pairwise(x: Sequence[float], y: Number | Sequence[float]) -> list[tuple[float, float]]:
-    if isinstance(y, (int, float)) and not isinstance(y, bool):
+    # bool 是 int 的子类，但不是合法的数值操作数：先挡掉，避免落到下面的序列分支。
+    if isinstance(y, bool):
+        raise TypeError("不支持 bool 操作数")
+    if isinstance(y, (int, float)):
         return [(value, float(y)) for value in x]
     if len(x) != len(y):
         raise ValueError("两条序列长度不一致")

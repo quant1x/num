@@ -173,7 +173,8 @@ def reduction(out_dir: str) -> None:
           "expected": np.array(np.sqrt(np.sum((a32 - b32) ** 2, dtype=np.float32)), dtype=np.float32)},
          tolerance=1e-6)
     save(out_dir, group, "manhattan_distance-f32", "manhattan_distance",
-         {"x": a32, "y": b32, "expected": np.sum(np.abs(a32 - b32), dtype=np.float32)}, tolerance=1e-6)
+         {"x": a32, "y": b32,
+          "expected": np.array(np.sum(np.abs(a32 - b32), dtype=np.float32), dtype=np.float32)}, tolerance=1e-6)
     save(out_dir, group, "cosine_similarity-f32", "cosine_similarity",
          {"x": a32, "y": b32,
           "expected": np.array(np.dot(a32, b32) / (np.linalg.norm(a32) * np.linalg.norm(b32)),
