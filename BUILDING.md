@@ -518,9 +518,20 @@ Java 未落地，落地后改用 Maven wrapper。
 
 同一输入在各语言实现上应给出 epsilon 内一致的结果：
 
-1. 输入与黄金输出在 `tests/fixtures/`（期望值由 Python 生成）；
-2. Go 用 `tests/fixtures/conform`、Rust 用 `tests/conform.rs` 读同一批 npz 并逐值对拍；
-3. 浮点按 fixture 的 `meta_tolerance` 比较（f64 默认 1e-12、f32 1e-6），布尔 / 整型严格相等。
+1. 输入与黄金输出在 `tests/fixtures/`（期望值由 Python 生成），共 165 个 npz；
+2. 五门语言各有一个对拍入口，读同一批 npz 并逐值比对：Python `tests/python/test_conform.py`、
+   Go `tests/fixtures/conform`、C++ `tests/fixtures/conform_cpp`、Rust `tests/conform.rs`、
+   Zig `num_fixture_test.zig`；
+3. **跳过即失败**：每门都断言「比过的样本数 == 样本总数」，任何一门少算一个有语义的样本都会报错；
+4. 浮点按 fixture 的 `meta_tolerance` 比较（f64 默认 1e-12、f32 1e-6），布尔 / 整型严格相等。
+
+一次跑完五门（缺工具链记 SKIP，不算通过）：
+
+```bash
+python tests/conform_all.py              # 汇总表：每门的状态与耗时
+python tests/conform_all.py --only cpp,rust
+python tests/conform_all.py --list       # 只打印各语言的命令
+```
 
 Go 侧另有**包内对拍**：`Xxx_Go` 作为期望值，`Xxx_AVX2_F32/F64` 作为被测对象
 （`internal/functions/*_test.go`）。C++ 的计算侧对拍已接入 `tests/fixtures/conform_cpp`（165 个样本全量通过），

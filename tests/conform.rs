@@ -79,7 +79,7 @@ fn fixtures_match_rust_implementation() {
         compare(&label, &got, &want, tolerance);
         count += 1;
     }
-    assert!(count > 0, "没有执行任何 fixture");
+    assert_eq!(count, paths.len(), "有 fixture 没走到对拍");
     println!("checked {count} fixtures");
 }
 

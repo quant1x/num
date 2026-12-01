@@ -289,8 +289,9 @@ DISPATCH = {
 
 class FixtureConformance(unittest.TestCase):
     def test_fixtures(self) -> None:
+        paths = sorted(glob.glob(str(ROOT / "tests/fixtures/**/*.npz"), recursive=True))
         covered = 0
-        for path in sorted(glob.glob(str(ROOT / "tests/fixtures/**/*.npz"), recursive=True)):
+        for path in paths:
             with np.load(path) as data:
                 semantic = semantic_of(data)
                 if semantic not in DISPATCH:
@@ -344,7 +345,7 @@ class FixtureConformance(unittest.TestCase):
                         f"{Path(path).name} {semantic}: 第 {index} 位 {got} != {want}",
                     )
                 covered += 1
-        self.assertGreaterEqual(covered, 160, f"只覆盖了 {covered} 个样本")
+        self.assertEqual(covered, len(paths), f"只覆盖了 {covered} / {len(paths)} 个样本")
 
 
 class EmptyInputs(unittest.TestCase):
