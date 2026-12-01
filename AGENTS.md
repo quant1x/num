@@ -39,7 +39,7 @@
 | 18 | **加速实现的 API 名固定为 `Xxx_AVX2_F32/F64`**（跨架构同名：amd64 走 AVX2，arm64 走 NEON），不得改名为 `_NEON_*` / `_SIMD_*` | [§4.4](CONTRIBUTING.md#44-固定后缀与跨架构符号名) |
 | 19 | **两套架构都要落地**：只落 amd64 或只落 arm64 视为未完成；`UseAVX2=false` 的 Go 回退是降级路径，不是交付 | [§5.6](CONTRIBUTING.md#56-向量化内核规范) |
 | 20 | **归约顺序与向量化门槛不随手改**：乘积归约按 amd64 口径（f64 ≥16、f32 ≥32 才向量化），改了会让严格容差的用例漂移 | [§5.6.3](CONTRIBUTING.md#563-浮点归约的顺序敏感) |
-| 21 | **`asm/` 是实验目录**（c2goasm / asm2plan9s 链路与样例）：不纳入支持面，其用例失败不算回归，也不许顺手"修好" | [§3.7](CONTRIBUTING.md#37-asm实验目录) |
+| 21 | **不随仓提供汇编工具链**：`asm/` 实验目录已移除，c2goasm / asm2plan9s 不再 vendor 进仓，重生成汇编在仓外按 BUILDING §5.2 跑 | [§3.7](CONTRIBUTING.md#37-不随仓提供汇编工具链) |
 | 22 | **C++ 侧单层扁平**：不设 `include/` / `src/`，文件与同名 `.go` 同目录；不建 `x32` / `x64` / `internal/functions` 的对应文件（模板 + xsimd 已覆盖两条宽度与向量化） | [§3.8](CONTRIBUTING.md#38-c单层扁平无-include--src) |
 | 23 | **C++ 新增算子必须同时在 `CMakeLists.txt` 的 `num_core` 与 `num_cpp_tests` 里逐文件登记**，不用 `file(GLOB ...)`；`/utf-8` 与 `/MT` 两项编译设置不得删改 | [§3.8](CONTRIBUTING.md#38-c单层扁平无-include--src)、[BUILDING.md](BUILDING.md) §3.4 |
 
@@ -74,7 +74,7 @@
 
 | 目的 | 命令 |
 | --- | --- |
-| Go 编译 / 用例 / 检查 | `go build ./...`、`go test ./...`、`go vet . ./binary/ ./math32/ ./internal/functions/ ./x32/ ./x64/ ./vectors/ ./kind/ ./io/ ./cmd/numctl/`（`asm/` 除外）、`gofmt -l .` |
+| Go 编译 / 用例 / 检查 | `go build ./...`、`go test ./...`、`go vet . ./binary/ ./math32/ ./internal/functions/ ./x32/ ./x64/ ./vectors/ ./kind/ ./io/ ./cmd/numctl/`、`gofmt -l .` |
 | Go 跑核心包用例 | `go test ./internal/functions/ ./x32/ ./x64/ ./vectors/ ./kind/ .` |
 | Go 基准 | `go test -bench . -benchmem ./internal/functions` |
 | Go 覆盖率 | `bash go.test.sh`（Linux / WSL / Git Bash） |

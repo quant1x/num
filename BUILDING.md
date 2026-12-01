@@ -66,7 +66,7 @@ FFI / Cgo / SWIG 等跨语言调用**。因此每种语言有自己的一条构�
 ### 2.2 构建
 
 ```bash
-# 编译全部包（含 internal/*、x32、x64、math32、asm/* 样例）
+# 编译全部包（含 internal/*、x32、x64、math32）
 go build ./...
 
 # 只编译公开包
@@ -127,10 +127,10 @@ go env -w GOPRIVATE=github.com/quant1x
 | `constraints` | `internal/constraints/` | 泛型约束 |
 | `rand` | `internal/rand/` | 可复现随机数（用例专用） |
 
-### 3.3 实验目录
+### 3.3 汇编工具链
 
-`asm/`（`asm2plan9` / `c2goasm` 的 fork、`demo`、`src` 与生成样例）**不属于支持面**，见
-[CONTRIBUTING.md §3.7](CONTRIBUTING.md#37-asm实验目录)。
+`c2goasm` / `asm2plan9s` 不在仓内：原先的 `asm/` 实验目录已移除，重生成 amd64 汇编按 §5.2 在仓外进行，
+见 [CONTRIBUTING.md §3.7](CONTRIBUTING.md#37-不随仓提供汇编工具链)。
 
 ### 3.4 新增包的登记
 
@@ -206,7 +206,7 @@ python tests/install/smoke.py
 # 单条用例
 go test ./internal/functions/ -run TestSumProd -v
 
-# 静态检查（支持面；asm/ 是实验目录，见 §4.2）
+# 静态检查
 go vet . ./binary/ ./math32/ ./internal/functions/ ./x32/ ./x64/ ./vectors/ ./kind/ ./io/ ./cmd/numctl/
 gofmt -l .
 python -m ruff check .       # Python spec；配置见仓库根 ruff.toml
@@ -219,26 +219,17 @@ ctest --preset release-static      # 252 个用例，Release + /MT
 ctest --preset debug-static        # 同一批用例，Debug + /MTd
 ```
 
-**不要用 `go test ./...` 的失败项下结论**：`asm/` 是实验目录，它的用例本来就是红的（见 §4.2）。
-判断是否回归，只能看上面这组明确包列表。
+`go test ./...` 现在等价于上面这组包（仓内已无实验目录），可以直接用来判断回归。
 
-### 4.2 已知失败与存量告警
+### 4.2 存量告警
 
-`asm/` 实验目录的既有问题（**不是回归**，也不许顺手修）：
+`asm/` 实验目录已整体移除（[CONTRIBUTING §3.7](CONTRIBUTING.md#37-不随仓提供汇编工具链)），原先登记在
+此处的 c2goasm / asm2plan9s 用例失败与 `unsafe.Pointer` 告警随之消失。
 
-| 位置 | 现象 |
-| --- | --- |
-| `asm/c2goasm/cgocmp` | `undefined: CgoMultiplyAndAdd`（用例引用了未导出的 C 侧符号），包级 `go test` 直接 build failed |
-| `asm/c2goasm/test` | `*_test.go` 引用未定义符号；`clib_amd64.s` 报 `wrong argument size` |
-| `asm/asm2plan9` | `TestLongInstruction` 等断言与当前反汇编输出不一致 |
-| `asm/floats_avx_test.go` | `undefined: ___mm256_mul_to`；`go vet` 报 `possible misuse of unsafe.Pointer` |
-
-`go vet` 在支持面（除 `asm/` 外的全部包）已无告警：根包 5 处 `unreachable code`、
-`binary` 3 处 `SliceHeader` 误用、`math32/exp.go` 的 `unreachable code` 已清理。
-仍存在的是跨架构汇编声明问题：**arm64 目标下** `math32/exp_arm64.s` / `Exp2` 报 `wrong argument size`，
-改动 `math32` 时一并核对。
-
-`gofmt -l .` 目前无输出 —— 出现输出就是新引入的问题，提交前修掉。
+`go vet` 在全部包上已无告警：根包 5 处 `unreachable code`、`binary` 3 处 `SliceHeader` 误用、
+`math32/exp.go` 的 `unreachable code` 已清理；`GOARCH=arm64` 下 `math32/exp_arm64.s` 的
+`Exp` / `Exp2` 原先报 `wrong argument size 16`（`float32` 版本的实参 + 返回值是 12 字节，帧大小沿用
+了 `float64` 的 16），已按 12 修正。两个目标现在都干净。
 
 ### 4.3 覆盖率
 
@@ -329,7 +320,7 @@ python -m unittest discover -s tests/python -v   # 读 tests/fixtures 的 npz �
 clang 编成 Intel 语法汇编，再由 `c2goasm` 转成 Plan 9 语法：
 
 ```bash
-# 1) c2goasm（工具在 asm/ 下有 fork，也可 go install github.com/minio/c2goasm@latest）
+# 1) c2goasm（不随仓提供，直接 go install github.com/minio/c2goasm@latest）
 # 2) C 源码转 cpp 后生成汇编（c2goasm 对纯 C 支持不佳）
 cp src/floats_avx.c src/floats_avx.cpp
 clang -O3 -mavx -mfma -masm=intel -fno-asynchronous-unwind-tables -fno-exceptions -fno-rtti \
@@ -337,11 +328,10 @@ clang -O3 -mavx -mfma -masm=intel -fno-asynchronous-unwind-tables -fno-exception
 c2goasm -a src/floats_avx.s floats_avx_amd64.s
 ```
 
-- 完整参数（`-mno-red-zone -mstackrealign -ffast-math` 等）见 `asm/makefile`。
-- **本仓没有 `internal/functions` 内核的 C 源与生成脚本**：`asm/src/floats_avx.c` 只是上述链路的样例
-  （导出 `asm/floats_avx_amd64.s`），不含 `Accel` 这一批内核。因此 `accel_avx2_amd64.s` 目前按
-  **手工维护**处理 —— 其中 `Find_AVX2_*` / `Maximum_AVX2_*` 等本就是手写内核（标签是 `loop` / `tail`
-  而不是 clang 的 `LBB*`）。改动时按 §5.5 验证，并在提交信息里说明改的是内核本身。
+- 完整参数（`-mno-red-zone -mstackrealign -ffast-math` 等）按上面这条命令补齐；工具链不随仓提供，在仓外装。
+- **本仓没有 `internal/functions` 内核的 C 源与生成脚本**：`accel_avx2_amd64.s` 按**手工维护**处理 ——
+  其中 `Find_AVX2_*` / `Maximum_AVX2_*` 等本就是手写内核（标签是 `loop` / `tail` 而不是 clang 的 `LBB*`）。
+  改动时按 §5.5 验证，并在提交信息里说明改的是内核本身。
 - 生成的汇编自带标量尾部处理，任意长度都能直接调用（与 arm64 内核的分工不同，见 §5.3）；**标量尾部与
   向量段受同一套特殊值口径约束**（[CONTRIBUTING.md §5.6.3](CONTRIBUTING.md#563-浮点归约的顺序敏感)），
   即 `NaN` 参与比较一律 false、`±Inf` 与 `±0` 按 IEEE，`ucomis*` 之后的跳转必须把 unordered（PF=1）算进去。
@@ -367,12 +357,14 @@ c2goasm -a src/floats_avx.s floats_avx_amd64.s
   （`VBIC Vn, Vm, Vd` 得到 `Vm &^ Vn`）：新写内核时先跑一条最小用例确认语义，别按助记符猜。
 - 验证必须跑 `GOARCH=arm64` 的用例（[§5.6](#56-跨架构验证)）；x86 机器上无法直跑。
 
-### 5.4 `asm/` 实验链路的结论
+### 5.4 汇编工具链的历史结论
+
+`asm/` 实验目录已移除，下面是当年跑链路留下的结论，重生成汇编时仍然适用：
 
 | 结论 | 说明 |
 | --- | --- |
 | c2goasm 只适合**无异常 / 无 RTTI / 无内建函数**的纯计算代码 | 生成物里没有栈展开信息，混入运行时依赖会崩 |
-| c2goasm 对纯 C 支持不佳 | 需先转 `.cpp` 再编（`asm/README.md`） |
+| c2goasm 对纯 C 支持不佳 | 需先转 `.cpp` 再编 |
 | asm2plan9s 已停止维护 | 与当前反汇编输出存在断言级差异，不要拿它做正确性判据 |
 | 有生成源时不要手改生成物 | 见 §5.2；要改就改源与脚本。`internal/functions/accel_avx2_amd64.s` 本仓无生成源，按手工维护 |
 
@@ -552,9 +544,6 @@ Go 侧另有**包内对拍**：`Xxx_Go` 作为期望值，`Xxx_AVX2_F32/F64` 作
 
 | 现象 | 原因与处置 |
 | --- | --- |
-| `go test ./...` 报 `asm/*` 失败 | 实验目录的既有问题，不是回归；用 §4.1 的包列表判定 |
-| `go vet ./...` 报 `asm/*` 的 `unsafe.Pointer` | 实验目录的存量告警（§4.2）；支持面用 §4.1 的包列表 |
-| `go vet` 在 arm64 目标上报 `math32/exp_arm64.s` 参数大小 | 存量问题，汇编参数声明与实际不符；改动 `math32` 时一并核对 |
 | 交叉编译的 `.test` 在 Windows 上跑不了 | 需要 qemu（[§5.6](#56-跨架构验证)）；Windows 自身无法执行 ELF |
 | `go test -c` 产物进了源码目录、被 `git status` 看到 | `*.test` 已在 `.gitignore`，但仍应输出到 `temp/` 并清理 |
 | 中文注释显示成「姹傚拰」 | 历史遗留的编码损坏（UTF-8 → GBK 误解码）；新增注释写正常中文，只在正在改的函数内顺手修 |
@@ -573,5 +562,4 @@ Go 侧另有**包内对拍**：`Xxx_Go` 作为期望值，`Xxx_AVX2_F32/F64` 作
 - [docs/RELEASE.md](docs/RELEASE.md) — 编译产物、安装导出与版本派生（D3）
 - [AGENTS.md](AGENTS.md) — AI 入口：读什么、硬约束、交付前自检
 - [README.md](README.md) — 项目介绍与 `Rolling` / `min_period` 用法
-- `asm/README.md` — 实验链路的原始记录（clang + c2goasm 命令）
 - `math32/README.md` — `math32` 的来源说明（`chewxy/math32` 的 fork）

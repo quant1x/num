@@ -121,8 +121,6 @@ CGO_ENABLED=0 go build -o numctl ./cmd/numctl
 |:---|:------|:-----------|:------|:----------------------------------------|:-----|
 | 0  | SIMD  | avo        | 0.6.0 | https://github.com/mmcloughlin/avo      |      |
 | 1  | SIMD  | vek        | 0.4.2 | https://github.com/viterin/vek          | avo  |
-| 1  | plan9 | asm2plan9s | -     | https://github.com/minio/asm2plan9s.git | 停止维护 |
-| 1  | plan9 | c2goasm    | -     | https://github.com/minio/c2goasm.git    | 停止维护 |
 | 2  | 小众功能  | cyan       | 0.4.2 | https://github.com/dablelv/cyan         |      |
 | 0  | 数值容器 | xtensor    | 0.27.1 | https://github.com/xtensor-stack/xtensor | xsimd |
 | 0  | SIMD 后端 | xsimd     | 13.2.0 | https://github.com/xtensor-stack/xsimd  |      |
