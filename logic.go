@@ -238,3 +238,123 @@ func Not[S ~[]E, E any](v S) []bool {
 	x := SliceToBool(v)
 	return x64.Not(x)
 }
+
+// All 全部为真
+func All[T Number | ~bool](x []T) bool {
+	switch vs := any(x).(type) {
+	case []bool:
+		return x64.All(vs)
+	case []int8:
+		return __all_go(vs)
+	case []uint8:
+		return __all_go(vs)
+	case []int16:
+		return __all_go(vs)
+	case []uint16:
+		return __all_go(vs)
+	case []int32:
+		return __all_go(vs)
+	case []uint32:
+		return __all_go(vs)
+	case []int64:
+		return __all_go(vs)
+	case []uint64:
+		return __all_go(vs)
+	case []int:
+		return __all_go(vs)
+	case []uint:
+		return __all_go(vs)
+	case []uintptr:
+		return __all_go(vs)
+	case []float32:
+		return __all_go(vs)
+	case []float64:
+		return __all_go(vs)
+	}
+	return false
+}
+
+func __all_go[T Number](x []T) bool {
+	for i := 0; i < len(x); i++ {
+		if x[i] == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// Any 任意一个为真
+func Any[T Number | ~bool](x []T) bool {
+	switch vs := any(x).(type) {
+	case []bool:
+		return x64.Any(vs)
+	case []int8:
+		return __any_go(vs)
+	case []uint8:
+		return __any_go(vs)
+	case []int16:
+		return __any_go(vs)
+	case []uint16:
+		return __any_go(vs)
+	case []int32:
+		return __any_go(vs)
+	case []uint32:
+		return __any_go(vs)
+	case []int64:
+		return __any_go(vs)
+	case []uint64:
+		return __any_go(vs)
+	case []int:
+		return __any_go(vs)
+	case []uint:
+		return __any_go(vs)
+	case []uintptr:
+		return __any_go(vs)
+	case []float32:
+		return __any_go(vs)
+	case []float64:
+		return __any_go(vs)
+	}
+	return false
+}
+
+func __any_go[T Number](x []T) bool {
+	for i := 0; i < len(x); i++ {
+		if x[i] != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// Equal 比较相等
+func Equal[T BaseType](x, y []T) []bool {
+	return BinaryOperations2[T, bool](x, y, x32.Eq, x64.Eq, __eq_go[T])
+}
+
+func __eq_go[T BaseType](x, y []T) []bool {
+	length := len(x)
+	d := make([]bool, length)
+	for i := 0; i < length; i++ {
+		if x[i] == y[i] {
+			d[i] = true
+		}
+	}
+	return d
+}
+
+// NotEqual 不相等
+func NotEqual[T BaseType](x, y []T) []bool {
+	return BinaryOperations2[T, bool](x, y, x32.Neq, x64.Neq, __neq_go[T])
+}
+
+func __neq_go[T BaseType](x, y []T) []bool {
+	length := len(x)
+	d := make([]bool, length)
+	for i := 0; i < length; i++ {
+		if x[i] != y[i] {
+			d[i] = true
+		}
+	}
+	return d
+}

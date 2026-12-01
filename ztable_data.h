@@ -15,7 +15,7 @@
 
 #include <cstddef>
 
-#include "type.h"
+#include "num/type.h"
 
 namespace num {
 

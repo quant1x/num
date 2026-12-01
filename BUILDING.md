@@ -358,6 +358,13 @@ c2goasm -a src/floats_avx.s floats_avx_amd64.s
 - 内核入口参数按 ABI0 布局读取（`MOVD a+0(FP), R0`），帧大小 `$0-<字节数>` 必须与实际参数 + 返回值
   一致；Go 侧声明加 `//go:noescape`。
 - 常量表用 `DATA` + `GLOBL ... RODATA` 声明（`·neonOneF64` / `·neonOneF32`），不要在内核里现算。
+- **常量表的取址方式**：`VLD1` 只接受 `(Rn)` 形式的地址，不能直接吃 `·sym(SB)` 或 `32(Rn)`；先把符号地址
+  装进通用寄存器（`MOVD $·neonRangeTabF64(SB), R3`），再用 `VLD1 (R3), [...]` / `ADD $32, R3, R4` 后加载。
+- **类型转换的可用组合受 Go 汇编器限制**：`VSCVTF` / `VFCVTZS` 只支持同宽 arrangement
+  （`.S4→.S4`、`.D2→.D2`），`int32↔float64` 这类跨宽转换要先 `VSSHLL` / `VUSHLL` / `VXTN` 补齐，
+  或者绕行（`int64→float32` 走 `VSCVTF` + `VFCVTN`）。`VFCVTL` / `VFCVTN` 本身是跨宽的，可以直接用。
+- **操作数顺序按以目标结尾**（`OP Vn, Vm, Vd` 写 `Vd = Vn op Vm`），但位运算 `VBIC` 实测是反的
+  （`VBIC Vn, Vm, Vd` 得到 `Vm &^ Vn`）：新写内核时先跑一条最小用例确认语义，别按助记符猜。
 - 验证必须跑 `GOARCH=arm64` 的用例（[§5.6](#56-跨架构验证)）；x86 机器上无法直跑。
 
 ### 5.4 `asm/` 实验链路的结论
@@ -444,6 +451,12 @@ cmake --preset ninja-compile-db
 - 安装包版本从**精确匹配的 git tag** 派生（`vX.Y.Z` → `X.Y.Z`），未打 tag 为 `0.0.0`；
   详见 [docs/RELEASE.md](docs/RELEASE.md)。
 
+- **向量化走 xtensor 表达式 + xsimd 后端**：逐元素运算用 `x + y` 这类表达式求值，归约（`sum` /
+  `stddev` / `norm` / `distance` / `dot1d`）用 `xt::sum(expr, xt::evaluation_strategy::immediate)`。
+  `XTENSOR_USE_XSIMD` 由 `conanfile.py` 的 `options["xtensor"].xsimd = True` 打开，构建脚本里可以
+  `grep XTENSOR_USE_XSIMD build/release-static/*.vcxproj` 核对。归约是分块累加，与 Go 的 `Sum_AVX2` 同口径，
+  不与 `Sum_Go` 的逐元素顺序一致。
+
 - 预设名与 `conanfile.py` 的 `layout()` 一一对应：`Release + static` → `build/release-static`，
   `Debug + static` → `build/debug-static`。`compiler.runtime` 必须与 `CMakeLists.txt` 固化的
   `CMAKE_MSVC_RUNTIME_LIBRARY` 同档，否则链接期报 `LNK2038`（gtest 与 `num_core` 的 CRT 不一致）。
@@ -476,14 +489,20 @@ cargo fmt --check
 - `tests/fixtures/read_rs` 与 `tests/io/rs` 是同仓的**工具 crate**，各自有 `Cargo.toml`，用
   `--manifest-path` 单独构建，不参与根 crate 的发布。
 - 根 `Cargo.toml` 的 `version` 是 Cargo 必填的占位 `0.0.0`；正式版本由 tag / autochangelog 注入。
-- 源码按 Go 文件平铺：`abs.go` ↔ `abs.rs`；`vek.rs` 对应 `x32/vek.go` / `x64/vek.go`；`support.rs` 只放
-  跨文件取值工具，`float.rs` 是数值类型 trait，`numb.rs` 是 `.numb` 读写。`lib.rs` 只做模块声明与重导出。
+- 源码按功能族平铺在仓库根，族名与 Go 对齐（`arithmetics.rs` / `aggregates.rs` / `elementwise.rs` …）；
+  `vek.rs` 对应 `x32/vek.go` / `x64/vek.go`；`support.rs` 只放跨文件取值工具，`float.rs` 是数值类型 trait，
+  `numb.rs` 是 `.numb` 读写。`lib.rs` 只做模块声明与重导出。
 - 语义以 `NAME-MAP.tsv` 的 `authority` 为准；其余已知差异（`fill` 连 Inf 填、`concat1d` n×3）
   照搬 Go，不按 NumPy 口径"修正"。
+- **向量化在 `simd.rs`**：amd64 用 `std::arch` 的 AVX2 + FMA 内建函数、arm64 用 NEON，其余平台回落标量；
+  amd64 走 `is_x86_feature_detected!` 运行期分派（与 Go 的 `UseAVX2` 同语义），arm64 的 NEON 是基线指令集、
+  不做探测。入口挂在 `Float` trait 的 `simd_bin` / `simd_sum` / `simd_dot` 上，`arithmetics.rs` 的加减乘除、
+  `aggregates.rs` 的 `sum`、`matrix.rs` 的 `dot1d` 都经它下发；块大小 f64 4 个 / f32 8 个，尾部标量补齐。
+  `simd::accelerated()` 供用例判断当前平台是否真的走向量路径。
 
 ### 6.4 Zig / Java
 
-扩展语言。Zig 已落地 N1 ~ N6（66 个模块，64 个与 Go 同名 + `vek.zig` / `value.zig`；134 / 134 行，165 个 fixture 全过；`num.zig` 只做重导出），无 `build.zig` 时直接：
+扩展语言。Zig 已落地 N1 ~ N6（24 个模块，按功能族一文件；`support.zig` / `value.zig` / `vek.zig` 为本语言独有；134 / 134 行，165 个 fixture 全过；`num.zig` 只做重导出）。**向量化用 Zig 内建的 `@Vector`**：`support.vec_len` 按 32 字节推导块宽（f64 × 4 / f32 × 8），`arithmetics.zig` 的二元运算、`elementwise.zig` 的一元运算、`vek.zig` 的取负 / 取倒 / 取整、`support.reduce2` 承载的归约（`sum` / `dot` / 距离族）都按整块向量 + 标量尾部分工。无 `build.zig` 时直接：
 
 ```bash
 zig test num_test.zig            # 10 个语义边界用例

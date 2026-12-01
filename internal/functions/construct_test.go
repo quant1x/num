@@ -108,6 +108,22 @@ func TestFrom(t *testing.T) {
 			FromNumber_Go(r2, x)
 			require.InDeltaSlice(t, r1, r2, 0.001)
 		}
+		{
+			x := Random[float32](size)
+			r1 := make([]float64, size)
+			r2 := make([]float64, size)
+			FromFloat32_AVX2_F64(r1, x)
+			FromNumber_Go(r2, x)
+			require.InDeltaSlice(t, r1, r2, 0.001)
+		}
+		{
+			x := Random[float64](size)
+			r1 := make([]float32, size)
+			r2 := make([]float32, size)
+			FromFloat64_AVX2_F32(r1, x)
+			FromNumber_Go(r2, x)
+			require.InDeltaSlice(t, r1, r2, 0.001)
+		}
 	}
 }
 

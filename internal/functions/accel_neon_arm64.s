@@ -1934,3 +1934,460 @@ done: \
 LOG_F32_KERNEL(·neonLogF32, 68)
 LOG_F32_KERNEL(·neonLog2F32, 72)
 LOG_F32_KERNEL(·neonLog10F32, 76)
+
+// ---------------------------------------------------------------- 构造与布尔归约
+
+// 递增序列的常量表: 前 4 个 f64 是 [0,1,2,3], 后 2 个是 4.0(每块的步长)
+DATA ·neonRangeTabF64+0(SB)/8, $0
+DATA ·neonRangeTabF64+8(SB)/8, $0x3ff0000000000000
+DATA ·neonRangeTabF64+16(SB)/8, $0x4000000000000000
+DATA ·neonRangeTabF64+24(SB)/8, $0x4008000000000000
+DATA ·neonRangeTabF64+32(SB)/8, $0x4010000000000000
+DATA ·neonRangeTabF64+40(SB)/8, $0x4010000000000000
+GLOBL ·neonRangeTabF64(SB), RODATA, $48
+
+// 前 8 个 f32 是 [0..7], 后 4 个是 8.0(每块的步长)
+DATA ·neonRangeTabF32+0(SB)/4, $0
+DATA ·neonRangeTabF32+4(SB)/4, $0x3f800000
+DATA ·neonRangeTabF32+8(SB)/4, $0x40000000
+DATA ·neonRangeTabF32+12(SB)/4, $0x40400000
+DATA ·neonRangeTabF32+16(SB)/4, $0x40800000
+DATA ·neonRangeTabF32+20(SB)/4, $0x40a00000
+DATA ·neonRangeTabF32+24(SB)/4, $0x40c00000
+DATA ·neonRangeTabF32+28(SB)/4, $0x40e00000
+DATA ·neonRangeTabF32+32(SB)/4, $0x41000000
+DATA ·neonRangeTabF32+36(SB)/4, $0x41000000
+DATA ·neonRangeTabF32+40(SB)/4, $0x41000000
+DATA ·neonRangeTabF32+44(SB)/4, $0x41000000
+GLOBL ·neonRangeTabF32(SB), RODATA, $48
+
+// x[i] = a + i, n 必须是 4 的整数倍
+TEXT ·neonRangeF64(SB), NOSPLIT, $0-24
+	MOVD  x+0(FP), R0
+	FMOVD a+8(FP), F0
+	MOVD  n+16(FP), R2
+	CBZ   R2, done
+	MOVD  $·neonRangeTabF64(SB), R3
+	VDUP  V0.D[0], V0.D2
+	VLD1  (R3), [V1.D2, V2.D2]
+	VFADD V0.D2, V1.D2, V1.D2
+	VFADD V0.D2, V2.D2, V2.D2
+	ADD   $32, R3, R4
+	VLD1  (R4), [V3.D2]
+loop:
+	VST1  [V1.D2, V2.D2], (R0)
+	VFADD V3.D2, V1.D2, V1.D2
+	VFADD V3.D2, V2.D2, V2.D2
+	ADD   $32, R0
+	SUB   $4, R2
+	CBNZ  R2, loop
+done:
+	RET
+
+// x[i] = a + i, n 必须是 8 的整数倍
+TEXT ·neonRangeF32(SB), NOSPLIT, $0-24
+	MOVD  x+0(FP), R0
+	FMOVS a+8(FP), F0
+	MOVD  n+16(FP), R2
+	CBZ   R2, done
+	MOVD  $·neonRangeTabF32(SB), R3
+	VDUP  V0.S[0], V0.S4
+	VLD1  (R3), [V1.S4, V2.S4]
+	VFADD V0.S4, V1.S4, V1.S4
+	VFADD V0.S4, V2.S4, V2.S4
+	ADD   $32, R3, R4
+	VLD1  (R4), [V3.S4]
+loop:
+	VST1  [V1.S4, V2.S4], (R0)
+	VFADD V3.S4, V1.S4, V1.S4
+	VFADD V3.S4, V2.S4, V2.S4
+	ADD   $32, R0
+	SUB   $8, R2
+	CBNZ  R2, loop
+done:
+	RET
+
+// bool 归约. go 的 bool 一个元素一个字节且只有 0 / 1 两种取值,
+// 因此按 16 字节一块处理, n 必须是 16 的整数倍.
+
+// 全部为真: 统计「等于 0」的掩码, 有任何一个非零位就说明存在假值
+TEXT ·neonAllB(SB), NOSPLIT, $0-24
+	MOVD a+0(FP), R0
+	MOVD n+8(FP), R2
+	VEOR V0.B16, V0.B16, V0.B16
+	VEOR V1.B16, V1.B16, V1.B16
+	CBZ  R2, fold
+loop:
+	VLD1  (R0), [V2.B16]
+	VCMEQ V0.B16, V2.B16, V3.B16
+	VORR  V3.B16, V1.B16, V1.B16
+	ADD   $16, R0
+	SUB   $16, R2
+	CBNZ  R2, loop
+fold:
+	VMOV  V1.D[0], R3
+	VMOV  V1.D[1], R4
+	ORR   R4, R3, R3
+	CMP   $0, R3
+	BNE   no
+	MOVD  $1, R3
+	B     done
+no:
+	MOVD  $0, R3
+done:
+	MOVD  R3, ret+16(FP)
+	RET
+
+// 任意为真
+TEXT ·neonAnyB(SB), NOSPLIT, $0-24
+	MOVD a+0(FP), R0
+	MOVD n+8(FP), R2
+	VEOR V0.B16, V0.B16, V0.B16
+	CBZ  R2, fold
+loop:
+	VLD1  (R0), [V1.B16]
+	VORR  V1.B16, V0.B16, V0.B16
+	ADD   $16, R0
+	SUB   $16, R2
+	CBNZ  R2, loop
+fold:
+	VMOV  V0.D[0], R3
+	VMOV  V0.D[1], R4
+	ORR   R4, R3, R3
+	CMP   $0, R3
+	BEQ   zero
+	MOVD  $1, R3
+	B     done
+zero:
+	MOVD  $0, R3
+done:
+	MOVD  R3, ret+16(FP)
+	RET
+
+// 全部为假
+TEXT ·neonNoneB(SB), NOSPLIT, $0-24
+	MOVD a+0(FP), R0
+	MOVD n+8(FP), R2
+	VEOR V0.B16, V0.B16, V0.B16
+	CBZ  R2, fold
+loop:
+	VLD1  (R0), [V1.B16]
+	VORR  V1.B16, V0.B16, V0.B16
+	ADD   $16, R0
+	SUB   $16, R2
+	CBNZ  R2, loop
+fold:
+	VMOV  V0.D[0], R3
+	VMOV  V0.D[1], R4
+	ORR   R4, R3, R3
+	CMP   $0, R3
+	BNE   nonzero
+	MOVD  $1, R3
+	B     done
+nonzero:
+	MOVD  $0, R3
+done:
+	MOVD  R3, ret+16(FP)
+	RET
+
+// 计数. 元素值是 0 / 1, 按字节累加即可; 半字累加器在 65535 块之后会溢出,
+// 由调用方按块上限分段调用.
+TEXT ·neonCountB(SB), NOSPLIT, $0-24
+	MOVD a+0(FP), R0
+	MOVD n+8(FP), R2
+	VEOR V0.B16, V0.B16, V0.B16
+	CBZ  R2, fold
+loop:
+	VLD1   (R0), [V1.B16]
+	VUADDW V1.B8, V0.H8, V0.H8
+	VUADDW2 V1.B16, V0.H8, V0.H8
+	ADD   $16, R0
+	SUB   $16, R2
+	CBNZ  R2, loop
+fold:
+	VMOV V0.H[0], R3
+	VMOV V0.H[1], R4
+	ADD  R4, R3, R3
+	VMOV V0.H[2], R4
+	ADD  R4, R3, R3
+	VMOV V0.H[3], R4
+	ADD  R4, R3, R3
+	VMOV V0.H[4], R4
+	ADD  R4, R3, R3
+	VMOV V0.H[5], R4
+	ADD  R4, R3, R3
+	VMOV V0.H[6], R4
+	ADD  R4, R3, R3
+	VMOV V0.H[7], R4
+	ADD  R4, R3, R3
+	MOVD R3, ret+16(FP)
+	RET
+
+// ---------------------------------------------------------------- 类型转换
+// dst 与 src 是不同宽度的元素, 每块按目标宽度的 2 个 f64 / 4 个 f32 处理,
+// n 必须是块大小的整数倍.
+
+// float64(dst) <- int32
+TEXT ·neonFromInt32F64(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1   (R1), [V0.S2]
+	VSSHLL $0, V0.S2, V2.D2
+	VSCVTF V2.D2, V1.D2
+	VST1   [V1.D2], (R0)
+	ADD    $8, R1
+	ADD    $16, R0
+	SUB    $2, R2
+	CBNZ   R2, loop
+done:
+	RET
+
+// float64(dst) <- int64
+TEXT ·neonFromInt64F64(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1   (R1), [V0.D2]
+	VSCVTF V0.D2, V1.D2
+	VST1   [V1.D2], (R0)
+	ADD    $16, R1
+	ADD    $16, R0
+	SUB    $2, R2
+	CBNZ   R2, loop
+done:
+	RET
+
+// float64(dst) <- float32
+TEXT ·neonFromFloat32F64(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1   (R1), [V0.S2]
+	VFCVTL V0.S2, V1.D2
+	VST1   [V1.D2], (R0)
+	ADD    $8, R1
+	ADD    $16, R0
+	SUB    $2, R2
+	CBNZ   R2, loop
+done:
+	RET
+
+// float64(dst) <- bool
+TEXT ·neonFromBoolF64(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	MOVBU (R1), R3
+	MOVBU 1(R1), R4
+	VMOV  R3, V0.S[0]
+	VMOV  R4, V0.S[1]
+	VUSHLL $0, V0.S2, V2.D2
+	VSCVTF V2.D2, V1.D2
+	VST1  [V1.D2], (R0)
+	ADD   $2, R1
+	ADD   $16, R0
+	SUB   $2, R2
+	CBNZ  R2, loop
+done:
+	RET
+
+// float32(dst) <- int32
+TEXT ·neonFromInt32F32(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1   (R1), [V0.S4]
+	VSCVTF V0.S4, V1.S4
+	VST1   [V1.S4], (R0)
+	ADD    $16, R1
+	ADD    $16, R0
+	SUB    $4, R2
+	CBNZ   R2, loop
+done:
+	RET
+
+// float32(dst) <- int64
+TEXT ·neonFromInt64F32(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1   (R1), [V0.D2]
+	VSCVTF V0.D2, V1.D2
+	VFCVTN V1.D2, V2.S2
+	VST1   [V2.S2], (R0)
+	ADD    $16, R1
+	ADD    $8, R0
+	SUB    $2, R2
+	CBNZ   R2, loop
+done:
+	RET
+
+// float32(dst) <- float64
+TEXT ·neonFromFloat64F32(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1   (R1), [V0.D2]
+	VFCVTN V0.D2, V1.S2
+	VST1   [V1.S2], (R0)
+	ADD    $16, R1
+	ADD    $8, R0
+	SUB    $2, R2
+	CBNZ   R2, loop
+done:
+	RET
+
+// float32(dst) <- bool
+TEXT ·neonFromBoolF32(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	MOVWU  (R1), R3
+	VMOV   R3, V0.S[0]
+	VUSHLL $0, V0.B8, V1.H8
+	VUSHLL $0, V1.H4, V2.S4
+	VSCVTF V2.S4, V3.S4
+	VST1   [V3.S4], (R0)
+	ADD    $4, R1
+	ADD    $16, R0
+	SUB    $4, R2
+	CBNZ   R2, loop
+done:
+	RET
+
+// bool(dst) <- float64: 非 0(含 NaN / Inf) 为真
+TEXT ·neonToBoolF64(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+	VEOR  V2.B16, V2.B16, V2.B16
+	VMOVI $1, V3.B16
+loop:
+	VLD1   (R1), [V0.D2]
+	VFCMEQ V2.D2, V0.D2, V1.D2
+	VBIC   V1.B16, V3.B16, V1.B16
+	VMOV   V1.D[0], R3
+	VMOV   V1.D[1], R4
+	MOVB   R3, (R0)
+	MOVB   R4, 1(R0)
+	ADD    $16, R1
+	ADD    $2, R0
+	SUB    $2, R2
+	CBNZ   R2, loop
+done:
+	RET
+
+// bool(dst) <- float32
+TEXT ·neonToBoolF32(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+	VEOR  V2.B16, V2.B16, V2.B16
+	VMOVI $1, V3.B16
+loop:
+	VLD1   (R1), [V0.S4]
+	VFCMEQ V2.S4, V0.S4, V1.S4
+	VBIC   V1.B16, V3.B16, V1.B16
+	VMOV   V1.S[0], R3
+	VMOV   V1.S[1], R4
+	VMOV   V1.S[2], R5
+	VMOV   V1.S[3], R6
+	MOVB   R3, (R0)
+	MOVB   R4, 1(R0)
+	MOVB   R5, 2(R0)
+	MOVB   R6, 3(R0)
+	ADD    $16, R1
+	ADD    $4, R0
+	SUB    $4, R2
+	CBNZ   R2, loop
+done:
+	RET
+
+// int32(dst) <- float64: 向零截断
+TEXT ·neonToInt32F64(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1    (R1), [V0.D2]
+	VFCVTZS V0.D2, V1.D2
+	VXTN    V1.D2, V2.S2
+	VST1    [V2.S2], (R0)
+	ADD     $16, R1
+	ADD     $8, R0
+	SUB     $2, R2
+	CBNZ    R2, loop
+done:
+	RET
+
+// int64(dst) <- float64
+TEXT ·neonToInt64F64(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1    (R1), [V0.D2]
+	VFCVTZS V0.D2, V1.D2
+	VST1    [V1.D2], (R0)
+	ADD     $16, R1
+	ADD     $16, R0
+	SUB     $2, R2
+	CBNZ    R2, loop
+done:
+	RET
+
+// int32(dst) <- float32
+TEXT ·neonToInt32F32(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1    (R1), [V0.S4]
+	VFCVTZS V0.S4, V1.S4
+	VST1    [V1.S4], (R0)
+	ADD     $16, R1
+	ADD     $16, R0
+	SUB     $4, R2
+	CBNZ    R2, loop
+done:
+	RET
+
+// int64(dst) <- float32
+TEXT ·neonToInt64F32(SB), NOSPLIT, $0-24
+	MOVD dst+0(FP), R0
+	MOVD src+8(FP), R1
+	MOVD n+16(FP), R2
+	CBZ  R2, done
+loop:
+	VLD1    (R1), [V0.S2]
+	VFCVTL  V0.S2, V1.D2
+	VFCVTZS V1.D2, V2.D2
+	VST1    [V2.D2], (R0)
+	ADD     $8, R1
+	ADD     $16, R0
+	SUB     $2, R2
+	CBNZ    R2, loop
+done:
+	RET

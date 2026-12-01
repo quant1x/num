@@ -33,3 +33,35 @@ func Test___compare(t *testing.T) {
 	l4 := Not(l3)
 	fmt.Println(l4)
 }
+
+func TestAny(t *testing.T) {
+	d1 := []bool{true, true}
+	d2 := []bool{true, false}
+	d3 := []uintptr{0, 1}
+	d4 := []int{1, 1}
+	d5 := []float64{1.0, 0}
+	fmt.Println(Any(d1))
+	fmt.Println(Any(d2))
+	fmt.Println(Any(d3))
+	fmt.Println(Any(d4))
+	fmt.Println(Any(d5))
+}
+
+func TestEqual(t *testing.T) {
+	d1 := []float64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	d2 := []float64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	fmt.Println(Equal[float64](d1, d2))
+}
+
+func TestAll(t *testing.T) {
+	d1 := []bool{true, true}
+	d2 := []bool{true, false}
+	d3 := []uintptr{0, 1}
+	d4 := []int{1, 1}
+	d5 := []float64{1.0, 0}
+	fmt.Println(All(d1))
+	fmt.Println(All(d2))
+	fmt.Println(All(d3))
+	fmt.Println(All(d4))
+	fmt.Println(All(d5))
+}

@@ -2,7 +2,145 @@
 #ifndef NUM_SLOPE_H
 #define NUM_SLOPE_H 1
 
-// spec: slope.go
+// spec: cross.go
+
+#include <cmath>
+#include <cstddef>
+#include <numbers>
+#include <optional>
+#include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+#include "decimals.h"
+#include "builtin.h"
+#include "type.h"
+
+//
+// 两条序列的穿越点：前一根 a 在 b 下方、这一根穿到上方记 break_through；反之记
+// fall_drastically。只记录发生翻转的那一根，结果按下标升序、长度稀疏。
+//
+// 结果元素是结构体而不是数值，故容器用 std::vector —— xtensor 的容器只装数值类型。
+//
+// 趋势状态只有一组常量：Go 侧 cross.go 的 Unchanged / BreakThrough / FallDrastically
+// 与 slope.go 的 TendencyUnchanged / TendencyBreakThrough / TendencyFallDrastically
+// 同值同义，C++ 侧不保留重复的一套。
+//
+// Go 以 len(a) 为上界取 b 的同下标元素（b 短则越界 panic）；C++ 侧越界是 UB，故
+// b 比 a 短时抛 LengthMismatch，b 更长时尾部不参与。
+
+
+
+namespace num {
+
+    // 趋势状态（数值与 Go 常量逐值相同）
+    enum TrendState : i64 {
+        unchanged = 0,         // 趋势不变
+        break_through = 1,     // 突破：a 上穿 b
+        fall_drastically = -1, // 跌破：a 下穿 b
+    };
+
+    // 一次穿越：发生穿越的下标与状态
+    struct LinerTrend {
+        i64 x = 0;     // Y 切片的索引
+        i64 state = 0; // TrendState
+    };
+
+    template<typename T>
+    inline std::vector<LinerTrend> cross(const Vector<T> &a, const Vector<T> &b) {
+        if (b.size() < a.size()) {
+            throw LengthMismatch();
+        }
+        std::vector<LinerTrend> list;
+        list.reserve(a.size());
+        for (std::size_t i = 1; i < a.size(); ++i) {
+            const std::size_t front = i - 1;
+            if (a[front] < b[front] && a[i] > b[i]) {
+                list.push_back(LinerTrend{static_cast<i64>(i), break_through});
+            } else if (a[front] > b[front] && a[i] < b[i]) {
+                list.push_back(LinerTrend{static_cast<i64>(i), fall_drastically});
+            }
+        }
+        return list;
+    }
+
+}  // namespace num
+
+//
+// 相对极值：对每个位置 i，用调用方给的比较器把它同左右各 order 个邻居比一遍，
+// 全部比赢才算极值（布尔数组逐位与）。比较器决定找的是峰（大于）还是谷（小于），
+// 也决定平局怎么算 —— 本函数本身不对"相等"下结论。
+//
+// 越界邻居按 mode 折回（Go 的 adjustIndex）：clip 取端点，wrap 取模；其它字符串
+// 与 Go 一样按 clip 处理。某一轮全部为假时提前收工（Go 的 anyTrue 判定），结果不变
+// 但会少跑几轮。
+//
+// order < 1 抛 RangeError（Go 返回 error）；空输入返回空数组。
+//
+// Go 的 PeeksAndValleys 目前是空实现（直接 return nil, nil），语义未定，C++ 侧不移植。
+
+
+
+namespace num {
+
+    namespace detail {
+
+        // 越界索引折回：mode == "wrap" 取模，其余（含缺省 "clip"）取端点。
+        // 空序列返回 0（Go 同此形，调用方在空序列上不会真的取到元素）。
+        inline i64 adjust_index(i64 i, std::size_t length, std::string_view mode) {
+            const auto len = static_cast<i64>(length);
+            if (len == 0) {
+                return 0;
+            }
+            if (i < 0) {
+                return mode == "wrap" ? ((i % len) + len) % len : 0;
+            }
+            if (i >= len) {
+                return mode == "wrap" ? i % len : len - 1;
+            }
+            return i;
+        }
+
+    }  // namespace detail
+
+    // data：待检测序列；comparator：a 是否严格优于 b；order：左右邻居个数；mode：越界折回方式
+    template<typename Comparator>
+    inline Vector<bool> arg_rel_extrema(const Vector<f64> &data, Comparator comparator, i64 order,
+                                        std::string_view mode = "clip") {
+        if (order < 1) {
+            throw RangeError();
+        }
+        const std::size_t n = data.size();
+        Vector<bool> results = Vector<bool>::from_shape({n});
+        for (std::size_t i = 0; i < n; ++i) {
+            results[i] = true;
+        }
+        for (i64 shift = 1; shift <= order; ++shift) {
+            bool any_true = false;
+            for (std::size_t i = 0; i < n; ++i) {
+                const auto cur = static_cast<i64>(i);
+                const i64 plus_index = detail::adjust_index(cur + shift, n, mode);
+                const i64 minus_index = detail::adjust_index(cur - shift, n, mode);
+
+                const f64 current = data[i];
+                const bool cmp_plus = comparator(current, data[static_cast<std::size_t>(plus_index)]);
+                const bool cmp_minus = comparator(current, data[static_cast<std::size_t>(minus_index)]);
+
+                results[i] = (results[i] != 0) && cmp_plus && cmp_minus;
+                if (results[i] != 0) {
+                    any_true = true;
+                }
+            }
+            if (!any_true) {
+                break;
+            }
+        }
+        return results;
+    }
+
+}  // namespace num
+
 //
 // 直线（斜截式 y = k·x + b）与角度换算一族：斜率、斜边、角度↔斜率、点与数据点、
 // 直线方程、点到线的三种距离、平行线 / 对称平行线、延伸与分析、两线交点、最小二乘
@@ -18,16 +156,7 @@
 //
 // 趋势常量只有一组（TrendState，见 cross.h）。
 
-#include <cmath>
-#include <cstddef>
-#include <numbers>
-#include <optional>
-#include <tuple>
-#include <utility>
 
-#include "cross.h"
-#include "decimals.h"
-#include "type.h"
 
 namespace num {
 

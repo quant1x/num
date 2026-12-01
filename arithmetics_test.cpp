@@ -8,15 +8,10 @@
 
 #include <gtest/gtest.h>
 
-#include <num/abs.h>
-#include <num/arithmetics_add.h>
-#include <num/arithmetics_div.h>
-#include <num/arithmetics_mul.h>
-#include <num/arithmetics_sub.h>
+#include <num/elementwise.h>
+#include <num/arithmetics.h>
 #include <num/maximum.h>
 #include <num/minimum.h>
-#include <num/pow.h>
-#include <num/sqrt.h>
 
 namespace {
 

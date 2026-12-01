@@ -2,6 +2,13 @@ package num
 
 // 四则运算 (arithmetics)
 
+import (
+	"slices"
+
+	"github.com/quant1x/num/x32"
+	"github.com/quant1x/num/x64"
+)
+
 // UnaryOperations 一元运算 unary operations
 func UnaryOperations[T Number](x []T, f32 func([]float32) []float32, f64 func([]float64) []float64, cany func([]T) []T) []T {
 	var t []T
@@ -104,6 +111,89 @@ func BinaryOperations2[T BaseType, E BaseType](x, y []T, f32 func(x, y []float32
 		d = cany(x, ys)
 	}
 	return d.([]E)
+}
+
+// Add arithmetics 加法
+func Add[T Number](x []T, y any) []T {
+	return v1Add(x, y)
+}
+
+func v1Add[T Number](x []T, y any) []T {
+	return BinaryOperations(x, y, x32.Add, x64.Add, __add_go[T])
+}
+
+func __add_go[T Number](x, y []T) []T {
+	x = slices.Clone(x)
+	for i := 0; i < len(x); i++ {
+		x[i] += y[i]
+	}
+	return x
+}
+
+// Sub arithmetics 减法 z = x - y
+func Sub[T Number](x []T, y any) []T {
+	return BinaryOperations(x, y, x32.Sub, x64.Sub, __go_sub[T])
+}
+
+func __go_sub[T Number](x, y []T) []T {
+	d := slices.Clone(x)
+	for i := 0; i < len(x); i++ {
+		d[i] -= y[i]
+	}
+	return d
+}
+
+// SubInplace 减法 x = x - y
+func SubInplace[T Number](x []T, y any) []T {
+	var d any
+	length := len(x)
+	switch vs := any(x).(type) {
+	case []float32:
+		f32s := AnyToSlice[float32](y, length)
+		x32.Sub_Inplace(vs, f32s)
+		d = vs
+	case []float64:
+		f64s := AnyToSlice[float64](y, length)
+		x64.Sub_Inplace(vs, f64s)
+		d = vs
+	default:
+		ys := AnyToSlice[T](y, length)
+		__go_sub_inplace[T](x, ys)
+		d = x
+	}
+	return d.([]T)
+}
+
+func __go_sub_inplace[T Number](x, y []T) {
+	for i := 0; i < len(x); i++ {
+		x[i] -= y[i]
+	}
+}
+
+// Mul arithmetics 乘法
+func Mul[T Number](x []T, y any) []T {
+	return BinaryOperations(x, y, x32.Mul, x64.Mul, __mul_go[T])
+}
+
+func __mul_go[T Number](x, y []T) []T {
+	x = slices.Clone(x)
+	for i := 0; i < len(x); i++ {
+		x[i] *= y[i]
+	}
+	return x
+}
+
+// Div arithmetics 除法
+func Div[T Number](x []T, y any) []T {
+	return BinaryOperations(x, y, x32.Div, x64.Div, __div_go[T])
+}
+
+func __div_go[T Number](x, y []T) []T {
+	x = slices.Clone(x)
+	for i := 0; i < len(x); i++ {
+		x[i] /= y[i]
+	}
+	return x
 }
 
 // 三元运算 triple operations

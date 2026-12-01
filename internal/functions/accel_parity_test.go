@@ -413,3 +413,16 @@ func TestToBoolNaNParity(t *testing.T) {
 		}
 	}
 }
+
+// TestCountLarge 覆盖布尔计数在 1M 元素量级的分段调用: arm64 的半字累加器
+// 每 65535 块就会溢出, 由 Count_AVX2 分段规避.
+func TestCountLarge(t *testing.T) {
+	const n = 1_000_003
+	x := make([]bool, n)
+	for i := range x {
+		x[i] = i%3 != 0
+	}
+	if got, want := Count_AVX2(x), Count_Go(x); got != want {
+		t.Fatalf("Count 1M 量级: %d vs %d", got, want)
+	}
+}

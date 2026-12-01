@@ -9,15 +9,17 @@
 
 | 层 | 文件 | 职责 |
 | --- | --- | --- |
-| 参考路径 | `*.go` 里的 `Xxx_Go_*`（如 `sum.go` 的 `Sum_Go`） | 纯 Go、与架构无关，是内核的对拍基准 |
+| 参考路径 | `*.go` 里的 `Xxx_Go_*`（如 `aggregates.go` 的 `Sum_Go`） | 纯 Go、与架构无关，是内核的对拍基准 |
 | 架构内核 | `accel_avx2_amd64.go` / `accel_avx2_amd64.s`、`accel_neon_arm64.go` / `accel_neon_arm64.s` | 同名 `Xxx_AVX2_F32/F64`；汇编只处理整块，尾块回落 Go |
 | 兜底与开关 | `accel_noasm.go`、`accel_amd64.go`、`accel_arm64.go`、`cpu_info.go` | 其它平台一律 `panic("not implemented")` 桩；`simdSupported()` 判定与 `SetAcceleration` 开关 |
 
 ## 1. 路线图
 
 **当前位置与下一步**：Go 侧两套架构都已落地 —— amd64 的 AVX2（`accel_avx2_amd64.s`，11579 行）与 arm64 的
-NEON（`accel_neon_arm64.s`，1695 行 / 28 个 `TEXT` 符号），其余平台由 `accel_noasm.go` 提供桩并在
-`UseAVX2 = false` 下不被调用。Python / Rust 未在本层设对位实现；C++ 侧**不设本层**（模板 + xsimd 把参考实现与加速
+NEON（`accel_neon_arm64.s`，2393 行 / 79 个 `TEXT` 符号），其余平台由 `accel_noasm.go` 提供桩并在
+`UseAVX2 = false` 下不被调用。除 `CumSum` / `CumProd`（amd64 侧同样是标量循环，无向量收益）外，
+arm64 的同名符号都由 NEON 内核承担，包括布尔归约（`All` / `Any` / `None` / `Count`）、构造（`Range`）
+与类型转换（`From*` / `To*`）。Python / Rust 未在本层设对位实现；C++ 侧**不设本层**（模板 + xsimd 把参考实现与加速
 内核合成一份代码，对应语义在仓库根门面层落地，见
 [§3.8](../../CONTRIBUTING.md#38-c单层扁平无-include--src)），故本表的 c++ 列一律留 `—`。按
 [§6.4](../../CONTRIBUTING.md#64-落地状态与配套纪律) 现判 **部分落地（缺 python / c++ / rust）**。下一个里程碑：
@@ -185,6 +187,7 @@ wsl -d Debian bash -lc "cd /mnt/d/projects/quant1x/num && chmod +x temp/internal
 | 统一 `Find` 未命中返回值 | 参考路径 `Find_Go` 返回 `-1`，内核 `Find_AVX2_*` 返回 `len(x)`（未命中分支由 `TestFindSpecialValues` 覆盖） | 属语义口径问题，需先定 spec 再改两侧与用例 | §2 / §4.1 | 待建单 | 高 |
 | 统一布尔归约签名 | `All_AVX2` / `Any_AVX2` / `None_AVX2` 返回 `int`，`All_Go` / `Any_Go` / `None_Go` 返回 `bool` | 需确认适配层调用方是否需要布尔语义 | §2 | 待建单 | 中 |
 | arm64 补 `Pow` / `Sin` / `Cos` / `SinCos` 内核 | `special_arm64.go` 里这四个直接调 Go 路径，无 NEON 实现 | 无技术阻塞，待排期 | §2 | 待建单 | 中 |
+| `CumSum` / `CumProd` 不在 arm64 设内核 | arm64 直接走 `CumSum_Go` / `CumProd_Go` | amd64 的 `.s` 实现本身就是标量循环（`VADDSD`），没有可对位的向量化收益；要做就两侧一起改成前缀和 | §2 | 待建单 | 低 |
 | 清理 `Zeros_AVX2_F64` / `Ones_AVX2_F64` | arm64 与 noasm 有定义、amd64 无定义，且全仓无调用方 | 需决定是补 amd64 实现还是删掉这三处 | §2 | 待建单 | 中 |
 | 补 Python spec | 无 `*.py`，归约顺序、未命中返回值等口径无正式 spec | 无技术阻塞，待排期 | §1 | 待建单 | 高 |
 | 补目录 `README.md` | 本目录缺 `README.md`（[§6.1](../../CONTRIBUTING.md#61-每个目录必须有-readmemd)），文件清单与层级关系只在本文档里 | 无技术阻塞，待排期 | §1 | 待建单 | 中 |

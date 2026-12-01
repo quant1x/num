@@ -3,6 +3,12 @@
 #define NUM_LOGIC_H 1
 
 // spec: logic.go
+
+#include <cstddef>
+
+#include "num/manipulate.h"
+#include "num/type.h"
+
 //
 // 逐元素比较与布尔运算，结果一律是 Vector<bool>：
 // - 长度取**两者较长的**，缺的一侧按 0 参与比较（Go __compare_slice 口径）；
@@ -12,9 +18,7 @@
 // 命名：Go 的 And / Or / Not 撞 C++ 关键字（and / or / not 是替代记号），
 // 故 C++ 侧叫 logic_and / logic_or / logic_not，对照表已登记。
 
-#include <cstddef>
 
-#include "type.h"
 
 namespace num {
     namespace detail {
@@ -145,6 +149,73 @@ namespace num {
             const bool a = i < x.size() && detail::as_dtype(x[i]) != 0;
             const bool b = i < y.size() && detail::as_dtype(y[i]) != 0;
             d[i] = a != b;
+        }
+        return d;
+    }
+
+}  // namespace num
+
+//
+// 全部为真：数值按「不为 0」判（NaN 不为 0，故算真），布尔按值判。空输入为真。
+
+
+namespace num {
+
+    template<typename T>
+    inline bool all(const Vector<T> &x) {
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            if (!(x[i] != T{0})) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+}  // namespace num
+
+//
+// 任一为真：数值按「不为 0」判（NaN 不为 0，故算真），布尔按值判。空输入为假。
+
+
+namespace num {
+
+    template<typename T>
+    inline bool any(const Vector<T> &x) {
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            if (x[i] != T{0}) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+}  // namespace num
+
+//
+// 逐元素相等 / 不相等。与 logic.h 的比较算子有一处口径差异（源自 Go）：
+// 结果长度取**第一个操作数**，第二个按 type_default<T>() 补齐（浮点是 NaN），
+// 不是取最长。故 float 场景下超出的那一侧会与 NaN 比较，结果恒为 false、
+// 不相等恒为 true。
+
+
+namespace num {
+
+    template<typename T>
+    inline Vector<bool> equal(const Vector<T> &x, const Vector<T> &y) {
+        const Vector<T> b = align(y, type_default<T>(), x.size());
+        Vector<bool> d = Vector<bool>::from_shape({x.size()});
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            d[i] = static_cast<f64>(x[i]) == static_cast<f64>(b[i]);
+        }
+        return d;
+    }
+
+    template<typename T>
+    inline Vector<bool> not_equal(const Vector<T> &x, const Vector<T> &y) {
+        const Vector<T> b = align(y, type_default<T>(), x.size());
+        Vector<bool> d = Vector<bool>::from_shape({x.size()});
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            d[i] = static_cast<f64>(x[i]) != static_cast<f64>(b[i]);
         }
         return d;
     }

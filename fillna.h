@@ -21,7 +21,7 @@
 #include <cstddef>
 #include <type_traits>
 
-#include "type.h"
+#include "num/type.h"
 
 namespace num {
 

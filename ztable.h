@@ -25,9 +25,9 @@
 #include <algorithm>
 #include <cstddef>
 
-#include "errors.h"
-#include "type.h"
-#include "ztable_data.h"
+#include "num/builtin.h"
+#include "num/type.h"
+#include "num/ztable_data.h"
 
 namespace num {
 

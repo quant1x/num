@@ -3,6 +3,8 @@
 use std::fmt::Debug;
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
+use crate::simd::{BinOp, ReduceOp};
+
 /// Float 是 f32 / f64 的最小公共接口。
 pub trait Float:
     Copy
@@ -42,10 +44,23 @@ pub trait Float:
     fn ln_1p(self) -> Self;
     fn powf(self, other: Self) -> Self;
     fn powi(self, n: i32) -> Self;
+
+    /// 逐元素二元运算，整块走向量内核（f64 AVX2/NEON 4 个、f32 8 个一块）。
+    fn simd_bin(op: BinOp, x: &[Self], y: &[Self], out: &mut [Self]);
+    /// 求和：分块累加，累加顺序与 Go 的 `Sum_AVX2` 同口径。
+    fn simd_sum(x: &[Self]) -> Self;
+    /// 点积：分块 FMA 累加。
+    fn simd_dot(x: &[Self], y: &[Self]) -> Self;
+    /// 平方差之和 `Σ (x-y)^2`（欧氏距离的未开方值）。
+    fn simd_sq_dist(x: &[Self], y: &[Self]) -> Self;
+    /// 绝对差之和 `Σ |x-y|`（曼哈顿距离）。
+    fn simd_abs_diff_sum(x: &[Self], y: &[Self]) -> Self;
+    /// 绝对值之和 `Σ |x|`（曼哈顿范数）。
+    fn simd_abs_sum(x: &[Self]) -> Self;
 }
 
 macro_rules! impl_float {
-    ($ty:ident) => {
+    ($ty:ident, $bin:ident, $sum:ident, $reduce:ident) => {
         impl Float for $ty {
             fn zero() -> Self {
                 0.0
@@ -116,9 +131,27 @@ macro_rules! impl_float {
             fn powi(self, n: i32) -> Self {
                 $ty::powi(self, n)
             }
+            fn simd_bin(op: BinOp, x: &[Self], y: &[Self], out: &mut [Self]) {
+                crate::simd::$bin(op, x, y, out)
+            }
+            fn simd_sum(x: &[Self]) -> Self {
+                crate::simd::$sum(x)
+            }
+            fn simd_dot(x: &[Self], y: &[Self]) -> Self {
+                crate::simd::$reduce(ReduceOp::Dot, x, y)
+            }
+            fn simd_sq_dist(x: &[Self], y: &[Self]) -> Self {
+                crate::simd::$reduce(ReduceOp::SqDist, x, y)
+            }
+            fn simd_abs_diff_sum(x: &[Self], y: &[Self]) -> Self {
+                crate::simd::$reduce(ReduceOp::AbsDiff, x, y)
+            }
+            fn simd_abs_sum(x: &[Self]) -> Self {
+                crate::simd::$reduce(ReduceOp::AbsSum, x, x)
+            }
         }
     };
 }
 
-impl_float!(f32);
-impl_float!(f64);
+impl_float!(f32, bin_f32, sum_f32, reduce_f32);
+impl_float!(f64, bin_f64, sum_f64, reduce_f64);

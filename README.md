@@ -17,8 +17,8 @@ num 是类似 numpy 的数值工具包，按语言**平行实现、语义相同*
 - **C++**：已落地 132 / 134 行（算术、归约、逻辑比较、构造与整形、舍入、指数对数、缺失值填充、滑动窗口、
   一维点积、向量距离 / 余弦、直线与趋势；余 `any2dtype` / `avx2_switch` 不移植），基于 `xtensor` + `xsimd`，
   构建走 conan2 + CMake，见 [BUILDING.md](BUILDING.md) §6.2；
-- **Rust**：部分落地 112 / 134 行（`Cargo.toml`，见 [BUILDING.md](BUILDING.md) §6.3）；
-- **Zig**：已落地 134 / 134 行（66 个模块；`zig test num_test.zig`、`zig test num_fixture_test.zig`，165 / 165 个 npz 样本对拍，见 [BUILDING.md](BUILDING.md) §6.4）；
+- **Rust**：部分落地 112 / 134 行（`Cargo.toml`；`simd.rs` 按 amd64 AVX2+FMA / arm64 NEON 做运行期分派，`Float` trait 上的 `simd_bin` / `simd_sum` / `simd_dot` 承载加减乘除、求和与点积，见 [BUILDING.md](BUILDING.md) §6.3）；
+- **Zig**：已落地 134 / 134 行（24 个模块；`arithmetics` / `elementwise` / `vek` 与归约走 `@Vector` 整块向量化；`zig test num_test.zig`、`zig test num_fixture_test.zig`，165 / 165 个 npz 样本对拍，见 [BUILDING.md](BUILDING.md) §6.4）；
 - **Python**：已落地 spec（`pyproject.toml`，包即仓库根），覆盖契约表 134 行中的 122 行，
   见 [BUILDING.md](BUILDING.md) §4.5。
 
@@ -29,6 +29,35 @@ num 是类似 numpy 的数值工具包，按语言**平行实现、语义相同*
 各语言的算子对照、统一口径与落地缺口见 [num.md](num.md)。
 
 # 2. 模块划分
+
+Go / Python / C++ / Rust 四门按**功能族**一文件，族名与族边界跨语言对位（`arithmetics.go` / `arithmetics.py` /
+`arithmetics.h` / `arithmetics.rs`）；Zig 作为扩展语言仍按语义一文件。下表列出 Go 侧的族文件，其余三门的同族文件
+用同名不同后缀：
+
+| 源文件 | 覆盖的语义 |
+| --- | --- |
+| `arithmetics.go` | `Add` / `Sub` / `SubInplace` / `Mul` / `Div`，以及类型分发内核 `UnaryOperations*` / `BinaryOperations*` |
+| `aggregates.go` | `Sum` / `CumSum` / `Mean` / `Median` / `Std` / `Variance` / `Covariance` / `Count` |
+| `elementwise.go` | `Abs` / `Sqrt` / `Pow` / `Log1p` / `Expm1` 及其 `Unrolled` 变体 |
+| `maximum.go` | `Maximum` / `Max` / `Max2` / `ArgMax` / `ArgMax2` |
+| `minimum.go` | `Minimum` / `Min` / `Min2` / `ArgMin` / `ArgMin2` |
+| `logic.go` | `Gt` / `Gte` / `Lt` / `Lte` / `And` / `Or` / `Not` / `All` / `Any` / `Equal` / `NotEqual` |
+| `construct.go` | `Zeros` / `Ones` / `Repeat` / `RepeatInto` / `Arange` / `Linspace` / `Range` |
+| `manipulate.go` | `Align` / `Shape` / `Shift` / `Where` / `Diff` / `V2Diff` |
+| `matrix.go` | `Concat1D` / `Transpose2D` / `Inverse` 与 `Dot` 族 |
+| `rolling.go` | `Rolling` / `RollingApply` / `Periods` / `Window` / `RollingWindow` |
+| `slope.go` | `Slope` / `Line` / `Point` / `FitLine` / `Cross` / `PeeksAndValleys` / `ArgRelExtrema` |
+| `polynomial.go` | `PolyFit` / `PolyVal` |
+| `type.go` | 泛型约束（`Number` / `BaseType` …）、`DType`、`TypeDefault`、`CheckoutRawType` |
+| `convert.go` | `AnyTo*` / `SliceTo*` / `Parse*` 与字符串判定 |
+| `builtin.go` | `Array` / `DTypeArray` / `AnyToSlice` 等门面基础设施与加速开关 |
+| `errors.go` | `TypeError` 失败约定 |
+| `decimals.go` | `Decimal` / `ChangeRate` / `NetChangeRate` / `IsNaN` |
+| `fillna.go` | `Fill` / `FillNa` |
+| `freq.go` | `ParseFreq` / `DateRange` |
+| `ztable.go` / `ztable_data.go` | 正态分布分位与置信区间换算（表数据单独成文件） |
+
+算子的跨语言对照与统一口径见 [num.md](num.md) §2。
 
 # 3. 示例
 

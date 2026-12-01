@@ -87,7 +87,7 @@ Rust 无对应实现，而且本目录属**外部实现引入**，不在 [§2.3]
 | 调用方 | 用途 | 备注 |
 | --- | --- | --- |
 | `x32/vek.go` | `Max` / `Ceil` | 向量级取大与取整需要 `float32` 版本 |
-| 根包 `sqrt.go` | `Sqrt` | 根包 `Sqrt` 的非加速回退路径 |
+| 根包 `elementwise.go` | `Sqrt` | 根包 `Sqrt` 的非加速回退路径 |
 | `internal/functions/special*.go` / `distance.go` / `accel_neon_arm64.go` | `Sqrt` / `Abs` / `Round` / `Floor` / `Ceil` / `Pow` / `Sin` / `Cos` / `Exp` / `Log` / `Log2` / `Log10` | f32 加速内核的标量兜底与 tail 处理 |
 
 ## 4. 测试
@@ -146,4 +146,5 @@ Rust 无对应实现，而且本目录属**外部实现引入**，不在 [§2.3]
 | 恢复 `Exp` / `Hypot` 的 Go 路径对拍 | `testExp(t, ExpGo, …)` 与 `BenchmarkExpGo`、`BenchmarkSqrtGo` 被注释，纯 Go 路径在 `Exp` / `Hypot` 上无断言 | 无技术阻塞，待排期 | §4.6 | 待建单 | 中 |
 | 决定是否随仓移植 | 无 `math32/*.py` / `*.h` / `*.rs`，四门其余语言缺对应实现 | 属外部实现引入，需先定「是否纳入本仓推广序列」 | §1 / §2 | 待建单 | 中 |
 | 设覆盖率门槛 | 81.0%，仓库未设统一门槛 | 无技术阻塞，待排期 | §4.2 | 待建单 | 低 |
+| `TestCos` 在 arm64 上差 3 个 ulp | `Cos(7.7388725)`：amd64 得 `0.114854835`（用例期望值），arm64 经 qemu 得 `0.11485507`，真值 `0.114855126`；两者都超出用例的 `1e-6` 相对容差 | Go 规范允许编译器把乘加融合成 FMA，arm64 默认融合而 amd64 不融合，多项式求值因此逐位不同；要消除只能把 `sincos.go` 的多项式改成 float64 中间量，属算法改动，需先定 spec | §4.1 | 待建单 | 中 |
 | 登记基准基线 | 57 个 `Benchmark*` 无基线值与环境说明 | 需固定基准机并写明 CPU / OS / commit | §4.5 | 待建单 | 低 |

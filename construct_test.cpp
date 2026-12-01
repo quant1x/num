@@ -7,12 +7,9 @@
 
 #include <gtest/gtest.h>
 
-#include <num/align.h>
-#include <num/errors.h>
-#include <num/ones.h>
-#include <num/range.h>
-#include <num/repeat.h>
-#include <num/zeros.h>
+#include <num/manipulate.h>
+#include <num/builtin.h>
+#include <num/construct.h>
 
 namespace {
 

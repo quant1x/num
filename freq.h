@@ -29,8 +29,8 @@
 #include <system_error>
 #include <vector>
 
-#include "errors.h"
-#include "type.h"
+#include "num/builtin.h"
+#include "num/type.h"
 
 namespace num {
 

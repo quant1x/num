@@ -19,7 +19,7 @@ import math
 import struct as _struct
 from collections.abc import Sequence
 
-from ..arithmetics_div import _divide
+from ..arithmetics import _divide
 
 _math = math
 

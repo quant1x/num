@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "type.h"
+#include "num/type.h"
 
 namespace num {
 

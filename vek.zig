@@ -2,34 +2,76 @@
 
 const std = @import("std");
 const support = @import("support.zig");
-const any_true = @import("logic_any.zig").any;
+const any_true = @import("logic.zig").any;
 
-pub fn neg(comptime T: type, allocator: std.mem.Allocator, x: []const T) ![]T {
+const VecUnOp = enum { neg, inv, ceil, floor, round };
+
+fn vec_unary(comptime T: type, allocator: std.mem.Allocator, x: []const T, comptime op: VecUnOp) ![]T {
     support.assert_float(T);
+    const lanes = support.vec_len(T);
+    const V = @Vector(lanes, T);
     const out = try allocator.alloc(T, x.len);
-    for (x, 0..) |value, index| {
-        out[index] = -value;
+
+    var index: usize = 0;
+    while (index + lanes <= x.len) : (index += lanes) {
+        const input: V = x[index..][0..lanes].*;
+        const result: V = switch (op) {
+            .neg => -input,
+            .inv => @as(V, @splat(1)) / input,
+            .ceil => @ceil(input),
+            .floor => @floor(input),
+            .round => @round(input),
+        };
+        out[index..][0..lanes].* = result;
+    }
+    while (index < x.len) : (index += 1) {
+        out[index] = switch (op) {
+            .neg => -x[index],
+            .inv => 1 / x[index],
+            .ceil => @ceil(x[index]),
+            .floor => @floor(x[index]),
+            .round => @round(x[index]),
+        };
     }
     return out;
 }
 
+pub fn neg(comptime T: type, allocator: std.mem.Allocator, x: []const T) ![]T {
+    return vec_unary(T, allocator, x, .neg);
+}
+
 pub fn inv(comptime T: type, allocator: std.mem.Allocator, x: []const T) ![]T {
-    support.assert_float(T);
-    const out = try allocator.alloc(T, x.len);
-    for (x, 0..) |value, index| {
-        out[index] = 1 / value;
-    }
-    return out;
+    return vec_unary(T, allocator, x, .inv);
 }
 
 fn unary(comptime T: type, allocator: std.mem.Allocator, x: []const T, comptime op: u8) ![]T {
     support.assert_float(T);
     const out = try allocator.alloc(T, x.len);
+    // 取整族有向量指令，三角函数与指数对数走标量库函数。
+    if (comptime op < 3) {
+        const lanes = support.vec_len(T);
+        const V = @Vector(lanes, T);
+        var index: usize = 0;
+        while (index + lanes <= x.len) : (index += lanes) {
+            const input: V = x[index..][0..lanes].*;
+            const result: V = switch (op) {
+                0 => @ceil(input),
+                1 => @floor(input),
+                else => @round(input),
+            };
+            out[index..][0..lanes].* = result;
+        }
+        while (index < x.len) : (index += 1) {
+            out[index] = switch (op) {
+                0 => @ceil(x[index]),
+                1 => @floor(x[index]),
+                else => @round(x[index]),
+            };
+        }
+        return out;
+    }
     for (x, 0..) |value, index| {
         out[index] = switch (op) {
-            0 => @ceil(value),
-            1 => @floor(value),
-            2 => @round(value),
             3 => @sin(value),
             4 => @cos(value),
             5 => @exp(value),
@@ -125,38 +167,21 @@ pub fn none(x: []const bool) bool {
 }
 
 pub fn norm(comptime T: type, x: []const T) T {
-    support.assert_float(T);
-    var total: T = 0;
-    for (x) |value| total += value * value;
-    return @sqrt(total);
+    return @sqrt(support.reduce2(T, .dot, x, x));
 }
 
 pub fn manhattan_norm(comptime T: type, x: []const T) T {
-    support.assert_float(T);
-    var total: T = 0;
-    for (x) |value| total += @abs(value);
-    return total;
+    return support.reduce2(T, .abs, x, x);
 }
 
 pub fn distance(comptime T: type, x: []const T, y: []const T) T {
-    support.assert_float(T);
     std.debug.assert(x.len == y.len);
-    var total: T = 0;
-    for (x, y) |left, right| {
-        const delta = left - right;
-        total += delta * delta;
-    }
-    return @sqrt(total);
+    return @sqrt(support.reduce2(T, .sq_diff, x, y));
 }
 
 pub fn manhattan_distance(comptime T: type, x: []const T, y: []const T) T {
-    support.assert_float(T);
     std.debug.assert(x.len == y.len);
-    var total: T = 0;
-    for (x, y) |left, right| {
-        total += @abs(left - right);
-    }
-    return total;
+    return support.reduce2(T, .abs_diff, x, y);
 }
 
 pub fn cosine_similarity(comptime T: type, x: []const T, y: []const T) T {

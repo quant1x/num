@@ -28,3 +28,57 @@ pub fn at_or_nan(comptime T: type, values: []const T, index: usize) T {
     if (index < values.len) return values[index];
     return nan(T);
 }
+
+/// 向量宽度（元素个数）：按 32 字节向量推导，与 Go 的块大小一致（f64 × 4 / f32 × 8）。
+pub fn vec_len(comptime T: type) comptime_int {
+    return @max(1, 32 / @sizeOf(T));
+}
+
+pub const ReduceOp = enum {
+    /// 求和：只取 x 侧
+    sum,
+    /// 乘积和：x[i] * y[i]
+    dot,
+    /// 差的平方和：(x[i] - y[i])^2
+    sq_diff,
+    /// 绝对值之和：|x[i]|
+    abs,
+    /// 差的绝对值之和：|x[i] - y[i]|
+    abs_diff,
+};
+
+/// 归约内核：整块走 `@Vector` 累加，尾部标量补齐，最后做一次水平求和。
+/// 累加是**分块**的（与 Go 的 AVX2 内核同口径），不是逐元素顺序累加。
+pub fn reduce2(comptime T: type, comptime op: ReduceOp, x: []const T, y: []const T) T {
+    assert_float(T);
+    const lanes = vec_len(T);
+    const V = @Vector(lanes, T);
+    const n = @min(x.len, y.len);
+
+    var acc: V = @splat(0);
+    var index: usize = 0;
+    while (index + lanes <= n) : (index += lanes) {
+        const left: V = x[index..][0..lanes].*;
+        const right: V = y[index..][0..lanes].*;
+        acc += switch (op) {
+            .sum => left,
+            .dot => left * right,
+            .sq_diff => (left - right) * (left - right),
+            .abs => @abs(left),
+            .abs_diff => @abs(left - right),
+        };
+    }
+
+    var total: T = 0;
+    inline for (0..lanes) |lane| total += acc[lane];
+    while (index < n) : (index += 1) {
+        total += switch (op) {
+            .sum => x[index],
+            .dot => x[index] * y[index],
+            .sq_diff => (x[index] - y[index]) * (x[index] - y[index]),
+            .abs => @abs(x[index]),
+            .abs_diff => @abs(x[index] - y[index]),
+        };
+    }
+    return total;
+}

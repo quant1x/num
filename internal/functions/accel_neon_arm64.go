@@ -756,28 +756,74 @@ func Xor_AVX2(x, y []bool) {
 }
 
 func All_AVX2(x []bool) int {
-	if All_Go(x) {
-		return 1
+	n := len(x) &^ 15
+	if n > 0 {
+		if neonAllB(unsafe.Pointer(&x[0]), n) == 0 {
+			return 0
+		}
 	}
-	return 0
+	for i := n; i < len(x); i++ {
+		if !x[i] {
+			return 0
+		}
+	}
+	return 1
 }
 
 func Any_AVX2(x []bool) int {
-	if Any_Go(x) {
-		return 1
+	n := len(x) &^ 15
+	if n > 0 {
+		if neonAnyB(unsafe.Pointer(&x[0]), n) != 0 {
+			return 1
+		}
+	}
+	for i := n; i < len(x); i++ {
+		if x[i] {
+			return 1
+		}
 	}
 	return 0
 }
 
 func None_AVX2(x []bool) int {
-	if None_Go(x) {
-		return 1
+	n := len(x) &^ 15
+	if n > 0 {
+		if neonNoneB(unsafe.Pointer(&x[0]), n) == 0 {
+			return 0
+		}
 	}
-	return 0
+	for i := n; i < len(x); i++ {
+		if x[i] {
+			return 0
+		}
+	}
+	return 1
 }
 
+// countChunkB 是 neonCountB 单次调用的元素上限. 一块 16 字节分给 8 个半字 lane,
+// 每个 lane 每块最多加 2, 半字最多 65535, 故单次调用不超过 32000 块.
+const countChunkB = 32000 * 16
+
 func Count_AVX2(x []bool) int {
-	return Count_Go(x)
+	total := 0
+	for len(x) > 0 {
+		n := len(x) &^ 15
+		if n > countChunkB {
+			n = countChunkB
+		}
+		if n > 0 {
+			total += neonCountB(unsafe.Pointer(&x[0]), n)
+			x = x[n:]
+			continue
+		}
+		for _, v := range x {
+			if v {
+				total++
+			}
+		}
+		break
+	}
+	return total
 }
 
 // Construction
@@ -801,7 +847,13 @@ func Repeat_AVX2_F64(x []float64, a float64, n int) {
 }
 
 func Range_AVX2_F64(x []float64, a float64, n int) {
-	Range_Go(x, a, n)
+	k := n &^ 3
+	if k > 0 {
+		neonRangeF64(unsafe.Pointer(&x[0]), a, k)
+	}
+	for i := k; i < n; i++ {
+		x[i] = a + float64(i)
+	}
 }
 
 // float32
@@ -1225,65 +1277,163 @@ func Repeat_AVX2_F32(x []float32, a float32, n int) {
 }
 
 func Range_AVX2_F32(x []float32, a float32, n int) {
-	Range_Go(x, a, n)
+	k := n &^ 7
+	if k > 0 {
+		neonRangeF32(unsafe.Pointer(&x[0]), a, k)
+	}
+	for i := k; i < n; i++ {
+		x[i] = a + float32(i)
+	}
 }
 
 // 类型转换
 
 func FromBool_AVX2_F64(dst []float64, x []bool) {
-	FromBool_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonFromBoolF64(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		if x[i] {
+			dst[i] = 1
+		} else {
+			dst[i] = 0
+		}
+	}
 }
 
 func FromInt32_AVX2_F64(dst []float64, x []int32) {
-	FromNumber_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonFromInt32F64(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = float64(x[i])
+	}
 }
 
 func FromInt64_AVX2_F64(dst []float64, x []int64) {
-	FromNumber_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonFromInt64F64(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = float64(x[i])
+	}
 }
 
 func FromFloat32_AVX2_F64(dst []float64, x []float32) {
-	FromNumber_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonFromFloat32F64(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = float64(x[i])
+	}
 }
 
 func ToBool_AVX2_F64(dst []bool, x []float64) {
-	ToBool_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonToBoolF64(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = x[i] != 0
+	}
 }
 
 func ToBool_AVX2_F32(dst []bool, x []float32) {
-	ToBool_Go(dst, x)
+	n := len(x) &^ 3
+	if n > 0 {
+		neonToBoolF32(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = x[i] != 0
+	}
 }
 
 func ToInt32_AVX2_F64(dst []int32, x []float64) {
-	ToNumber_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonToInt32F64(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = int32(x[i])
+	}
 }
 
 func ToInt64_AVX2_F64(dst []int64, x []float64) {
-	ToNumber_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonToInt64F64(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = int64(x[i])
+	}
 }
 
 func FromBool_AVX2_F32(dst []float32, x []bool) {
-	FromBool_Go(dst, x)
+	n := len(x) &^ 3
+	if n > 0 {
+		neonFromBoolF32(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		if x[i] {
+			dst[i] = 1
+		} else {
+			dst[i] = 0
+		}
+	}
 }
 
 func FromInt32_AVX2_F32(dst []float32, x []int32) {
-	FromNumber_Go(dst, x)
+	n := len(x) &^ 3
+	if n > 0 {
+		neonFromInt32F32(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = float32(x[i])
+	}
 }
 
 func FromInt64_AVX2_F32(dst []float32, x []int64) {
-	FromNumber_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonFromInt64F32(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = float32(x[i])
+	}
 }
 
 func FromFloat64_AVX2_F32(dst []float32, x []float64) {
-	FromNumber_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonFromFloat64F32(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = float32(x[i])
+	}
 }
 
 func ToInt32_AVX2_F32(dst []int32, x []float32) {
-	ToNumber_Go(dst, x)
+	n := len(x) &^ 3
+	if n > 0 {
+		neonToInt32F32(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = int32(x[i])
+	}
 }
 
 func ToInt64_AVX2_F32(dst []int64, x []float32) {
-	ToNumber_Go(dst, x)
+	n := len(x) &^ 1
+	if n > 0 {
+		neonToInt64F32(unsafe.Pointer(&dst[0]), unsafe.Pointer(&x[0]), n)
+	}
+	for i := n; i < len(x); i++ {
+		dst[i] = int64(x[i])
+	}
 }
 
 // NEON 内核声明
@@ -1575,3 +1725,63 @@ func neonLog2F32(a unsafe.Pointer, n int)
 
 //go:noescape
 func neonLog10F32(a unsafe.Pointer, n int)
+
+//go:noescape
+func neonAllB(a unsafe.Pointer, n int) int
+
+//go:noescape
+func neonAnyB(a unsafe.Pointer, n int) int
+
+//go:noescape
+func neonNoneB(a unsafe.Pointer, n int) int
+
+//go:noescape
+func neonCountB(a unsafe.Pointer, n int) int
+
+//go:noescape
+func neonRangeF64(x unsafe.Pointer, a float64, n int)
+
+//go:noescape
+func neonRangeF32(x unsafe.Pointer, a float32, n int)
+
+//go:noescape
+func neonFromInt32F64(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonFromInt64F64(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonFromFloat32F64(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonFromBoolF64(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonFromInt32F32(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonFromInt64F32(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonFromFloat64F32(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonFromBoolF32(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonToBoolF64(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonToBoolF32(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonToInt32F64(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonToInt64F64(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonToInt32F32(dst, src unsafe.Pointer, n int)
+
+//go:noescape
+func neonToInt64F32(dst, src unsafe.Pointer, n int)

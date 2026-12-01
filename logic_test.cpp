@@ -8,9 +8,6 @@
 #include <gtest/gtest.h>
 
 #include <num/logic.h>
-#include <num/logic_all.h>
-#include <num/logic_any.h>
-#include <num/logic_equal.h>
 
 namespace {
 

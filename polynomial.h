@@ -25,10 +25,10 @@
 #include <cmath>
 #include <cstddef>
 
-#include "errors.h"
-#include "matrix.h"
-#include "repeat.h"
-#include "type.h"
+#include "num/builtin.h"
+#include "num/matrix.h"
+#include "num/construct.h"
+#include "num/type.h"
 
 namespace num {
 

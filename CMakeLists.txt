@@ -57,89 +57,50 @@ option(NUM_BUILD_TESTS "构建 C++ 用例（依赖 GoogleTest，见 conanfile.py
 # 头文件一律显式列入（IDE / 源码浏览可见）。新增算子时本清单与 *_test.cpp 同批补。
 # ============================================================
 add_library(num_core STATIC
-        # 基础
+        # 基础设施：类型别名 / 默认值与异常 / 解析开关 / CSV
         type.h
-        errors.h
+        builtin.h
         csv.h
         csv.cpp
 
-        # 算术
-        abs.h
-        sqrt.h
-        pow.h
+        # 四则运算（含二元操作数对齐）
         arithmetics.h
-        arithmetics_add.h
-        arithmetics_sub.h
-        arithmetics_mul.h
-        arithmetics_div.h
+
+        # 逐元素一元运算：abs / sqrt / pow / log
+        elementwise.h
+
+        # 取大 / 取小与极值下标
         maximum.h
         minimum.h
 
-        # 归约
-        sum.h
-        mean.h
-        max.h
-        min.h
-        argmax.h
-        argmin.h
-        count.h
-        stddev.h
-        covariance.h
-        cumsum.h
-        median.h
+        # 归约与统计：sum / mean / median / stddev / count / covariance / cumsum
+        aggregates.h
 
-        # 逻辑
+        # 比较与逻辑
         logic.h
-        logic_all.h
-        logic_any.h
-        logic_equal.h
 
-        # 构造与整形
-        zeros.h
-        ones.h
-        repeat.h
-        range.h
-        shape.h
-        align.h
-        where.h
-        shift.h
-        diff.h
+        # 构造：zeros / ones / repeat / range
+        construct.h
 
-        # 滑动窗口：periods.h 是窗口长度表示，rolling.h 依赖它
-        periods.h
+        # 变形：align / shape / shift / where / diff
+        manipulate.h
+
+        # 滑动窗口：rolling / periods
         rolling.h
 
-        # 指数 / 对数族
-        log.h
-
-        # 填充
-        fillna.h
-
-        # 线代：一维点积 + 二维拼接 / 转置 / 求逆 + 多项式
-        dot.h
+        # 线代与点积
         matrix.h
         polynomial.h
 
-        # 趋势与几何：穿越常量在 cross.h，直线族依赖它
-        cross.h
-        peak_finding.h
+        # 趋势与几何：slope / cross / peak_finding
         slope.h
 
-        # 频率解析 / 日期序列
+        # 缺失值填充 / 频率解析
+        fillna.h
         freq.h
 
-        # 类型转换族：字符串判据 / 格式化 / bool 判据与转换（ignore_parse_exceptions 在 builtin.h）
-        builtin.h
-        type_strings.h
-        type_bool.h
-        # 数值解析与数值切片转换
-        type_integer.h
-        type_int32.h
-        type_int64.h
-        type_float32.h
-        type_float64.h
-        # 泛型解析入口
-        type_generic.h
+        # 类型转换族：数值互转 / 布尔 / 字符串判据 / 解析
+        convert.h
 
         # 正态分布表（ztable_data.cpp 承载 2×10000 项数据）
         ztable.h
@@ -150,24 +111,12 @@ add_library(num_core STATIC
         decimals.h
         decimals.cpp
 
-        # 缺口补齐：一元 / 舍入 / 三角与指数对数 / 选择索引 / 部分归约
-        neg.h
-        inv.h
-        rounding.h
-        trig.h
-        select.h
-        find.h
-        gather.h
-        scatter.h
-        prod.h
-        norm.h
-        distance.h
+        # 对应 Go 的 x32/vek.go / x64/vek.go：距离、分位、索引变换、位舍入、
+        # 三角、按位取负与取倒、矩阵 4×4、布尔 none
+        vek.h
+
+        # .numb 二进制读写
         numb.h
-        quantile.h
-        logic_none.h
-        cumprod.h
-        mat4mul.h
-        conversions.h
 )
 
 # 包含根是仓库根的上一级：公共头的包含形态为 <num/<模块>/<头文件>.h>，
@@ -263,53 +212,40 @@ if(NUM_BUILD_TESTS)
     find_package(GTest CONFIG REQUIRED)
 
     add_executable(num_cpp_tests
-            # 算术：abs / sqrt / pow / add / sub / mul / div / maximum / minimum
+            # 四则运算：add / sub / mul / div（含二元操作数对齐）
             arithmetics_test.cpp
-            # 归约：sum / mean / max / min / argmax / argmin / count / stddev / covariance / cumsum
+            # 逐元素一元运算：abs / sqrt / pow / log1p / expm1
+            elementwise_test.cpp
+            # 归约与统计：sum / mean / max / min / argmax / argmin / count / stddev / covariance / cumsum / median
             aggregates_test.cpp
-            # 逻辑：比较 / all / any / 布尔逐元素
+            # 比较与逻辑：gt / gte / lt / lte / all / any / equal
             logic_test.cpp
             # 构造与整形：zeros / ones / repeat / range / arange / linspace / align
             construct_test.cpp
-            # 索引变换：where / shift / diff
-            ndarray_test.cpp
-            # 标量工具：decimal / change_rate / net_change_rate
-            decimals_test.cpp
-            # CSV 读写：D1 基线
-            csv_test.cpp
-            # 缺口补齐算子
-            extras_test.cpp
-            # 指数 / 对数：log1p / expm1
-            log_test.cpp
-            # 填充：fill / fill_na
-            fillna_test.cpp
-            # 线代：dot1d
-            dot_test.cpp
-            # 趋势与几何：cross / arg_rel_extrema / slope 族
-            cross_test.cpp
-            peak_finding_test.cpp
+            # 变形：shape / shift / diff / where
+            manipulate_test.cpp
+            # 线代：dot1d / concat1d / transpose2d / inverse / matmul
+            matrix_test.cpp
+            # 趋势与几何：slope 族 / cross / arg_rel_extrema
             slope_test.cpp
             # 滑动窗口：rolling / rolling_apply / periods / window
             rolling_test.cpp
-            # 中位数：median（不排序口径）
-            median_test.cpp
-            # 频率解析 / 日期序列：parse_freq / date_range
-            freq_test.cpp
-            # 形状：shape（一维 / 二维）
-            shape_test.cpp
-            # 线代：concat1d / transpose2d / inverse / matmul
-            matrix_test.cpp
             # 多项式：poly_fit / poly_val
             polynomial_test.cpp
+            # 填充：fill / fill_na
+            fillna_test.cpp
+            # 频率解析 / 日期序列：parse_freq / date_range
+            freq_test.cpp
+            # 标量工具：decimal / change_rate / net_change_rate
+            decimals_test.cpp
+            # 类型转换族：字符串判据 / bool 转换 / 数值解析 / 泛型解析
+            convert_test.cpp
+            # 对应 x32/vek.go 的算子：距离 / 分位 / 索引变换 / 位舍入 / 三角 / 4×4 矩阵
+            vek_test.cpp
+            # CSV 读写：D1 基线
+            csv_test.cpp
             # 正态分布表：find_percent / find_zscore / 置信区间互查
             ztable_test.cpp
-            # 类型转换族：字符串判据 / 格式化 / bool 转换
-            type_strings_test.cpp
-            type_bool_test.cpp
-            # 数值解析与数值切片转换
-            type_integer_test.cpp
-            # 泛型解析入口
-            type_generic_test.cpp
             # .numb 二进制样本（D1 §3.2，版本 2）
             numb_test.cpp
     )

@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-#include <num/errors.h>
+#include <num/builtin.h>
 #include <num/ztable.h>
 #include <num/ztable_data.h>
 

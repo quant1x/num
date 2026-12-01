@@ -53,7 +53,7 @@ num 是**多语言平行实现**的数值计算库（NumPy 风格）：同一份
 `package num` + 适配层 `x32` / `x64` + 内核层 `internal/functions` + 汇编内核）；C++ 已落地 134 行
 （缺 `any2dtype` / `avx2_switch`，属 Go 反射与加速开关，不移植）；Python spec 已落地 122 行
 （余 12 行不适用，理由逐行写在 `note`）；Rust 部分落地 112 行（缺类型转换与解析族、字符串判定、
-`Window` / `Periods` / `Point` 等）；Zig 已落地 134 行（66 个模块，165 个 npz 样本全过）；Java 未落地，在对照表里写 `—`。
+`Window` / `Periods` / `Point` 等）；Zig 已落地 134 行（24 个模块，165 个 npz 样本全过）；Java 未落地，在对照表里写 `—`。
 本仓的**对标目标是 NumPy**：算法、数值口径与边界行为都以它为参照。Go 是最早落地的一份实现，
 可作可执行对照，但**不是 spec** —— 不得把 Go 特有的结构、函数名或行为写成跨语言语义。
 
@@ -137,7 +137,7 @@ GBK 解析会切碎注释并连带吃换行）、`CMAKE_MSVC_RUNTIME_LIBRARY` �
 
 ### 3.1 仓库根与实现根
 
-- **现阶段**：仓库根**即实现根**。Go 的公开包平铺在根目录（`sum.go` / `dot.go` / `matrix.go` …），
+- **现阶段**：仓库根**即实现根**。Go 的公开包平铺在根目录（`arithmetics.go` / `aggregates.go` / `matrix.go` …），
   内部包在 `internal/`，工具包为一级目录（`x32/` / `x64/` / `math32/` / `math64/` / `binary/` / `kind/` /
   `vectors/` / `labs/` / `io/`）。
 - 仓库根只放构建与打包入口（`go.mod`；C++ 的 `conanfile.py` / `CMakeLists.txt` / `CMakePresets.json`；
@@ -166,8 +166,9 @@ internal/functions/
 ```
 
 **不得**按语言拆目录把同一功能的实现物理隔离 —— 同目录并列才能形成"看到 `arithmetic.go` 顺手去看
-`arithmetic.py` / `.h` / `.rs`"的对照。语义拆成几个模块，各语言就拆成几个文件，不得把 spec 的多个子模块
-合并进一个 `.rs` / `.go` 文件。
+`arithmetic.py` / `.h` / `.rs`"的对照。归集粒度是**功能族**：同一族的语义（如四则运算、归约与统计、逐元素一元
+运算）在各语言里各占一个文件，族名与族边界跨语言对位（`arithmetics.go` / `arithmetics.py` / `arithmetics.h` /
+`arithmetics.rs`）；族内新增语义并入该族文件，不再为单个函数新开一个文件。族清单见 [num.md](num.md) §2。
 
 Python 的包边界由仓库根承担（见 §3.1），不需要再建 `num/` 这样的二级包目录；`import num.sum` 来自根目录的
 `sum.py`，`import num.x64.sum` 来自 `x64/sum.py`。**任何语言都不得在仓库根另建以包名命名的子目录**：实现若放进
@@ -175,9 +176,10 @@ Python 的包边界由仓库根承担（见 §3.1），不需要再建 `num/` �
 
 Rust / Zig 同样适用：**不建 `src/`、`rust/`、`zig/`、`pandas-rust/` 这类语言目录**，源码与同名 `.go` 平铺在同一
 目录，构建入口（`Cargo.toml` / `build.zig`）放仓库根；Rust 的 crate 根用 `[lib] path` 指到具体文件，集成用例用
-`[[test]] path` 指到同目录下的 `tests/`。**每个已实现的 `.go` 源文件都要有同名词干的 `.rs` / `.zig` / `.h`**；Go 侧功能
-过碎时合并 `.go` 文件，而不是让其它语言把多个语义塞进一个文件；未实现的语义不建空占位。`lib.rs` / `mod.rs` / `formula.zig` / `formula.h`
-只做模块声明与重导出，**不得承载业务代码**；按家族聚合时，家族名要与 Go 的目录或其主文件对得上。
+`[[test]] path` 指到同目录下的 `tests/`。**同一功能族的各语言文件同名词干、只差后缀**（`aggregates.go` /
+`aggregates.py` / `aggregates.h` / `aggregates.rs`）；Zig 作为扩展语言例外，仍按语义一文件；某门语言尚未覆盖的族
+不建空占位。`lib.rs` / `mod.rs` / `num.zig` / `num.h` 只做模块声明与重导出，**不得承载业务代码**；按家族聚合时，
+家族名要与 Go 的族文件对得上。
 
 ### 3.3 Go 的目录与包名
 
@@ -215,7 +217,7 @@ internal/functions/
 同一功能拆成多个源文件时，文件名统一用「**功能名前缀 + 下划线 + 角色 / 平台名**」：
 
 - 前缀即命名空间，同族文件按前缀聚拢：`accel_amd64.go` / `accel_neon_arm64.go` / `accel_noasm.go`；
-  `type_float64.go` / `type_integer.go` / `type_bool.go`。
+  `aggregates.go` / `aggregates_amd64.go` / `aggregates_arm64.go` / `aggregates_test.go`。
 - 两级正交：前缀承载功能维度，后缀承载语言与角色维度（`_amd64` / `_arm64` / `_test`）。
 - 适用边界：前缀只用于同一功能的文件分组，不为无关文件强加公共前缀；功能名已唯一的文件直接以功能名
   命名（`rolling.go` / `ztable.go`）。
@@ -260,9 +262,10 @@ internal/functions/
 
 ### 3.8 C++：单层扁平，无 `include/` / `src/`
 
-C++ 侧**不设** `include/` 与 `src/` 两级目录：文件与同语义的 `.go` 同目录、同名词干、只差扩展名
-（`sum.go` ↔ `sum.h`）。包含形态用**相对引用**：头文件互引 `#include "sum.h"`，用例引同目录头
-文件用 `#include <num/sum.h>`（构建时把仓库父目录加为包含根）；不引入 `include/num/` 那样的
+C++ 侧**不设** `include/` 与 `src/` 两级目录：文件与同族的其它语言实现同目录、同名词干、只差扩展名
+（`aggregates.h` / `aggregates.cpp` ↔ `aggregates.py` / `aggregates.rs` / `aggregates.go`）。包含形态用**相对引用**：
+头文件互引 `#include "aggregates.h"`，用例引同目录头
+文件用 `#include <num/aggregates.h>`（构建时把仓库父目录加为包含根）；不引入 `include/num/` 那样的
 "伪包前缀"。
 
 分层也与 Go 不同 —— **只有一层**：

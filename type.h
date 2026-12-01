@@ -3,17 +3,19 @@
 #define NUM_TYPE_H 1
 
 // spec: type.go / type_dtype.go
-//
-// 标量别名与容器别名的跨语言口径见 CONTRIBUTING.md §4.3 / §4.6：
-// i8..u64 / f32 / f64 与 Rust 原生标量名逐字一致，容器名用 Array / Vector / Matrix。
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
-
 #include <xtensor/containers/xtensor.hpp>
+
+//
+// 标量别名与容器别名的跨语言口径见 CONTRIBUTING.md §4.3 / §4.6：
+// i8..u64 / f32 / f64 与 Rust 原生标量名逐字一致，容器名用 Array / Vector / Matrix。
+
+
 
 namespace num {
 

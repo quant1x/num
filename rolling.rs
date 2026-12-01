@@ -1,7 +1,6 @@
-//! 与 rolling.go 同语义的 Rust 实现。
+//! 滑动窗口族（对应 Go 的 `rolling.go`）。
 
 use crate::float::Float;
-use crate::window::Window;
 
 /// rolling 返回每个位置的窗口切片；窗口不足时为空的 Vec。
 ///
@@ -55,4 +54,20 @@ where
         out.push(apply(size as f64, &x[start..=index]));
     }
     out
+}
+
+/// Window 是滚动窗口参数：常量或逐位置长度。
+#[derive(Clone)]
+pub enum Window {
+    Constant(i64),
+    PerPosition(Vec<i64>),
+}
+
+impl Window {
+    pub(crate) fn at(&self, index: usize) -> i64 {
+        match self {
+            Window::Constant(value) => *value,
+            Window::PerPosition(values) => values.get(index).copied().unwrap_or(0),
+        }
+    }
 }

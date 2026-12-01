@@ -4,21 +4,21 @@
 
 C++ 侧只有**一层**：`Vector<T>`（`xt::xtensor<T, 1>`）用模板覆盖 f32 / f64 两条宽度，向量化由 xtensor 的 xsimd 后端承担，参考实现与加速实现是同一份代码，故不设 `x32` / `x64` / `internal/functions` 的对应文件（见 §2.1）。
 
-**文件组织**：逐语义一文件平铺在仓库根，Go 侧 `abs.go` / `sum.go` / `dot.go` / `rolling.go` …，C++ 侧同名不同后缀（`abs.h` / `sum.h` …，不用 `include/` 与 `src/` 两级目录）；本文件是整包的功能级文档，§2 一行一个功能对应到具体符号；本包无 `num.go` / `num.h`，文档以包名命名。
+**文件组织**：四门主力语言都按功能族一文件平铺在仓库根，族名与族边界跨语言对位 —— Go 21 个实现文件、Rust 21 个模块、C++ 23 个头文件、Python 20 个模块（`arithmetics` / `aggregates` / `elementwise` / `manipulate` …），族内多个语义共用一个文件；Zig 作为扩展语言也按功能族归集，只有 `support` / `value` / `vek` 三个语言基础设施文件独立。不设 `include/` 与 `src/` 两级目录（[CONTRIBUTING.md §3.2](CONTRIBUTING.md#32-同一功能平铺同名不同后缀)）。本文件是整包的功能级文档，§2 一行一个功能对应到具体符号；本包无 `num.go` / `num.h`，文档以包名命名。
 
 ## 1. 路线图
 
-**当前位置与下一步**：Go 侧门面 API 已落地（64 个实现文件 + 49 个测试文件；契约表 134 行全覆盖），覆盖算术、归约、逻辑比较、数组构造、滑动窗口、线代与几何、正态分布表、类型转换九类。C++ 侧已落地 132 / 134 行，余下 `any2dtype` / `avx2_switch` 属 Go 反射与加速开关，不移植。Python spec 已落地 122 / 134 行（113 个语义对应 165 个 npz 样本，其余按 Go 探针核对；余 12 行不适用，理由逐行写在 `note`）。Rust 已落地 112 / 134 行（根 `Cargo.toml`；51 个模块按 Go 文件拆分，其中 50 个与根目录 `.go` 同名，`vek.rs` 对应 `x32/vek.go` / `x64/vek.go`），缺口在类型转换与解析族、字符串判定、`Periods` / `Point` 等。下一个里程碑：按 §5 TODO 的顺序扩 Rust 覆盖面，随后处理 C++ 打包与指令集分发。Zig 已落地 134 / 134 行（66 个模块，64 个与根目录 `.go` 同名 + `vek.zig` / `value.zig`；165 / 165 个 npz 样本逐值对拍通过）。
+**当前位置与下一步**：Go 侧门面 API 已落地（21 个实现文件 + 19 个测试文件；契约表 134 行全覆盖），覆盖算术、归约、逻辑比较、数组构造、滑动窗口、线代与几何、正态分布表、类型转换九类。C++ 侧已落地 132 / 134 行，余下 `any2dtype` / `avx2_switch` 属 Go 反射与加速开关，不移植。Python spec 已落地 122 / 134 行（113 个语义对应 165 个 npz 样本，其余按 Go 探针核对；余 12 行不适用，理由逐行写在 `note`）。Rust 已落地 112 / 134 行（根 `Cargo.toml`；模块按功能族拆分，与 Go 族文件同名，`vek.rs` 对应 `x32/vek.go` / `x64/vek.go`），缺口在类型转换与解析族、字符串判定、`Periods` / `Point` 等。下一个里程碑：按 §5 TODO 的顺序扩 Rust 覆盖面，随后处理 C++ 打包与指令集分发。Zig 已落地 134 / 134 行（24 个模块，按语义一文件；`vek.zig` / `value.zig` 为本语言独有；165 / 165 个 npz 样本逐值对拍通过）。
 
 **临时基准**：本仓对标 NumPy，算法与数值口径以它为准。`NAME-MAP` 标 `authority=python` 的语义以 Python 实现为准；未标 python 的仍以本文件 + NumPy 语义 + Go 用例作临时基准（[§9.3](CONTRIBUTING.md#93-spec--实现--验证)）。Go 是最早落地的一份实现，可作可执行对照，但不是 spec。
 
 | 阶段 | 语言（角色） | 载体 / 文件 | 状态 | 说明 |
 | --- | --- | --- | --- | --- |
-| spec 定语义 | Python（spec） | 仓库根 `*.py`（与 `.go` 同名） | 已落地 | 122 / 134 行，余 12 行不适用，见 §2 / §5 TODO |
-| 生产实现 | C++（生产） | 仓库根 `*.h` / `*.cpp`（与 `.go` 同名） | 已落地 | 132 / 134 行，2 行不移植，见 §2 / §5 TODO |
-| 对齐实现 | Rust（对齐） | 根 `Cargo.toml` + 根目录 `*.rs`（与 `.go` 同名平铺；`vek.rs` 对应 `x32/vek.go`） | 部分落地 | 112 / 134 行，见 §5 TODO |
-| 扩展实现 | Zig（扩展） | 根目录 `*.zig`（与 `.go` 同名平铺；`num.zig` 只做重导出） | 已落地 | 134 / 134 行，66 个模块 |
-| 对齐实现 | Go（对齐） | 仓库根 `*.go`（`package num`，64 个实现文件） | 已落地 | 用例见 §4.1 |
+| spec 定语义 | Python（spec） | 仓库根 `*.py`（与 `.go` 同族同名） | 已落地 | 122 / 134 行，余 12 行不适用，见 §2 / §5 TODO |
+| 生产实现 | C++（生产） | 仓库根 `*.h` / `*.cpp`（与 `.go` 同族同名） | 已落地 | 132 / 134 行，2 行不移植，见 §2 / §5 TODO |
+| 对齐实现 | Rust（对齐） | 根 `Cargo.toml` + 根目录 `*.rs`（与 `.go` 同族同名；`vek.rs` 对应 `x32/vek.go`） | 部分落地 | 112 / 134 行，见 §5 TODO |
+| 扩展实现 | Zig（扩展） | 根目录 `*.zig`（按功能族一文件；`num.zig` 只做重导出） | 已落地 | 134 / 134 行，24 个模块 |
+| 对齐实现 | Go（对齐） | 仓库根 `*.go`（`package num`，21 个实现文件） | 已落地 | 用例见 §4.1 |
 
 ## 2. 功能清单
 
@@ -30,7 +30,7 @@ C++ 侧只有**一层**：`Vector<T>`（`xt::xtensor<T, 1>`）用模板覆盖 f3
 - **缺失值填充**：`Fill` / `FillNa` 默认**复制**入参再填（`args[0] == true` 时原地改）；`Rolling` 窗口不足时**用空切片占位**，不补值；`Shift` 越界位填 `TypeDefault[T]()`（C++ 侧 `shift` 同此口径）；`n == 0` 返回**原序列**（[#14](https://codeberg.org/quant1x/num/issues/14) 定案），`Diff` 随之全 0；窗口参数只接受 `int`（常量位移）与 `[]DType`（逐位置位移），其余类型 panic `ErrInvalidWindow`（[#15](https://codeberg.org/quant1x/num/issues/15) 定案），C++ 侧的非 `int` 算术常量由 `= delete` 重载在编译期拒绝。
 - **长度不齐**：`Align`、`Where`、`Maximum` / `Minimum`、`Gt` / `Gte` / `Lt` / `Lte` / `And` / `Or` 按**最长**输入对齐；`Add` / `Sub` / `Mul` / `Div` 与 `Equal` / `NotEqual` 按**第一个操作数**的长度对齐（第二个短则补默认值、长则截断）。两侧都用 `TypeDefault[T]()` 填充，C++ 照此实现，不要统一成一种。
 - **舍入**：`Decimal` 默认 2 位，负 `digits` 视为 0，入参为 `NaN` 时按 0 参与舍入；进位是**半程远离零**（`decimal(0.5, 0) = 1`、`decimal(-0.5, 0) = -1`），不是银行家舍入。
-- **精度与平台**：Go 侧浮点结果以 `x32` / `x64` 的加速实现为准，`internal/functions` 在 amd64 走 AVX2、arm64 走 NEON（内核同名 `Xxx_AVX2_F32/F64`），开关关闭或架构不支持时回退 Go 路径（[§5.6](CONTRIBUTING.md#56-向量化内核规范)）。C++ 侧由 xtensor 表达式经 xsimd 后端向量化，指令集按编译器基线下发，**不**加 `/arch:AVX2`（见 §5 TODO）。
+- **精度与平台**：Go 侧浮点结果以 `x32` / `x64` 的加速实现为准，`internal/functions` 在 amd64 走 AVX2、arm64 走 NEON（内核同名 `Xxx_AVX2_F32/F64`），开关关闭或架构不支持时回退 Go 路径（[§5.6](CONTRIBUTING.md#56-向量化内核规范)）。C++ 侧由 xtensor 表达式经 xsimd 后端向量化，指令集按编译器基线下发，**不**加 `/arch:AVX2`（见 §5 TODO）。 Rust 侧 `simd.rs` 按 amd64 AVX2+FMA / arm64 NEON 分发（amd64 运行期探测、arm64 用基线 NEON），块大小与 Go 一致；Zig 侧用内建 `@Vector` 按 32 字节整块处理。三者的归约都是分块累加，与 Go 的 `Sum_AVX2` 同口径。
 - **并发**：`SetAvx2Enabled` **非线程安全**，只允许在用例与基准里切换，生产路径不得调用。C++ 侧无此开关。
 - **失败约定（C++）**：Go 的 `panic` 与 `error` 在 C++ 侧换成异常，类型与文案一一对应（`num::Error` 为基类，另有 `UnsupportedType` / `TypeError` / `RangeError` / `InvalidWindow` / `LengthMismatch` / `EmptyInput` / `DomainError`），调用方按类型 `catch`，不解析文案。
 - **C++ 侧的三个语言机制差异**（不是语义差异）：① 多返回值用 `std::tuple`（顺序与 Go 一致），需要保留"半成品 + 失败位"的用 `std::pair`（如 `fit_line`），只有"有 / 没有"的用 `std::optional`（如 `Line::intersect`）；② 结果元素是结构体时容器用 `std::vector`（`cross` 的 `LinerTrend`），xtensor 容器只装数值；③ 比较器按 `template` 形参收（`arg_rel_extrema`），Go 的 `func(a, b float64) bool` 直译成 lambda 即可。
@@ -38,65 +38,65 @@ C++ 侧只有**一层**：`Vector<T>`（`xt::xtensor<T, 1>`）用模板覆盖 f3
 
 | 功能 | python（spec） | c++ | rust | go | zig | java | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 逐元素绝对值 | `abs.abs` | `abs` | `abs` | `Abs` | `abs` | — | 已落地（zig / java 为扩展） |
+| 逐元素绝对值 | `elementwise.abs` | `abs` | `abs` | `Abs` | `abs` | — | 已落地（zig / java 为扩展） |
 | 标量整数绝对值 | — | `abs_int` / `abs_int8` / `abs_int16` / `abs_int32` / `abs_int64` | — | `AbsInt` / `AbsInt8` / `AbsInt16` / `AbsInt32` / `AbsInt64` | `abs_int` | — | 部分落地（缺 python / rust） |
 | 标量浮点绝对值 | — | `abs_float32` / `abs_float64` | — | `AbsFloat32` / `AbsFloat64` | `abs_float32` / `abs_float64` | — | 部分落地（缺 python / rust） |
-| 逐元素平方根 | `sqrt.sqrt` | `sqrt` | `sqrt` | `Sqrt` | `sqrt` | — | 已落地（zig / java 为扩展） |
+| 逐元素平方根 | `elementwise.sqrt` | `sqrt` | `sqrt` | `Sqrt` | `sqrt` | — | 已落地（zig / java 为扩展） |
 | 逐元素整数次幂 | `x32.vek.pow_integer` | `pow` | `pow_integer` | `Pow` | `pow_integer` | — | 已落地（zig / java 为扩展） |
-| 逐元素 `log(1+x)` | `log.log1p` | `log1p` | `log1p` | `Log1p` / `Log1pUnrolled` | `log1p` | — | 部分落地（子集；zig / java 为扩展） |
-| 逐元素 `e^x-1` | `log.expm1` | `expm1` | `expm1` | `Expm1` / `Expm1Unrolled` | `expm1` | — | 部分落地（子集；zig / java 为扩展） |
+| 逐元素 `log(1+x)` | `elementwise.log1p` | `log1p` | `log1p` | `Log1p` / `Log1pUnrolled` | `log1p` | — | 部分落地（子集；zig / java 为扩展） |
+| 逐元素 `e^x-1` | `elementwise.expm1` | `expm1` | `expm1` | `Expm1` / `Expm1Unrolled` | `expm1` | — | 部分落地（子集；zig / java 为扩展） |
 | 二进制位舍入 | `decimals.decimal` | `decimal` | `decimal` | `Decimal` | `decimal` | — | 已落地（zig / java 为扩展） |
-| 逐元素加 | `arithmetics_add.add` | `add` / `add_inplace` | `add` | `Add` | `add` | — | 已落地（zig / java 为扩展） |
-| 逐元素减 | `arithmetics_sub.sub` | `sub` / `sub_inplace` | `sub` | `Sub` / `SubInplace` | `sub` | — | 部分落地（子集；zig / java 为扩展） |
-| 逐元素乘 | `arithmetics_mul.mul` | `mul` / `mul_inplace` | `mul` | `Mul` | `mul` | — | 已落地（zig / java 为扩展） |
-| 逐元素除 | `arithmetics_div.div` | `div` / `div_inplace` | `div` | `Div` | `div` | — | 已落地（zig / java 为扩展） |
+| 逐元素加 | `arithmetics.add` | `add` / `add_inplace` | `add` | `Add` | `add` | — | 已落地（zig / java 为扩展） |
+| 逐元素减 | `arithmetics.sub` | `sub` / `sub_inplace` | `sub` | `Sub` / `SubInplace` | `sub` | — | 部分落地（子集；zig / java 为扩展） |
+| 逐元素乘 | `arithmetics.mul` | `mul` / `mul_inplace` | `mul` | `Mul` | `mul` | — | 已落地（zig / java 为扩展） |
+| 逐元素除 | `arithmetics.div` | `div` / `div_inplace` | `div` | `Div` | `div` | — | 已落地（zig / java 为扩展） |
 | 逐元素取大 / 取小 | `maximum.maximum` / `minimum.minimum` | `maximum` / `minimum` | `maximum` / `minimum` | `Maximum` / `Minimum` | `maximum` / `minimum` | — | 已落地（zig / java 为扩展） |
 | 变化率 / 净变化率 | `decimals.change_rate` / `decimals.net_change_rate` | `change_rate` / `net_change_rate` | `change_rate` / `net_change_rate` | `ChangeRate` / `NetChangeRate` | `change_rate` / `net_change_rate` | — | 已落地（zig / java 为扩展） |
 | 一元运算分发内核 | — | —（模板在编译期分发，不设此层） | — | `UnaryOperations` / `UnaryOperations1` / `UnaryOperations2` | — | — | 部分落地（缺 python / rust） |
 | 二元运算分发内核 | — | —（模板在编译期分发，不设此层） | — | `BinaryOperations` / `BinaryOperations2` | — | — | 部分落地（缺 python / rust） |
-| 求和 | `sum.sum` | `sum` | `sum` | `Sum` | `sum` | — | 已落地（zig / java 为扩展） |
-| 均值 | `mean.mean` | `mean` | `mean` | `Mean` / `Mean2` | `mean` | — | 部分落地（子集；zig / java 为扩展） |
-| 中位数 | `median.median` | `median` | `median` | `Median` | `median` | — | 已落地（zig / java 为扩展） |
-| 最大值 / 最小值 | `max.max` / `min.min` | `max` / `min` | `max` / `min` | `Max` / `Max2` / `Min` / `Min2` | `max` / `min` | — | 部分落地（子集；zig / java 为扩展） |
-| 极值下标 | `argmax.argmax` / `argmin.argmin` | `argmax` / `argmin` | `argmax` / `argmin` | `ArgMax` / `ArgMax2` / `ArgMin` / `ArgMin2` | `argmax` / `argmin` | — | 部分落地（子集；zig / java 为扩展） |
-| 标准差 / 方差 / 协方差 | `stddev.std` / `covariance.variance` / `covariance.covariance` | `stddev` / `variance` / `covariance` | `std` / `variance` / `covariance` | `Std` / `Variance` / `Covariance` | `std` / `variance` / `covariance` | — | 已落地（zig / java 为扩展） |
-| 非零计数 | `count.count` | `count` | `count, count_true` | `Count` | `count` / `count_true` | — | 已落地（zig / java 为扩展） |
-| 全真 / 任一为真 | `logic_all.all` / `logic_any.any` | `all` / `any` | `all` / `any` | `All` / `Any` | `all` / `any` | — | 已落地（zig / java 为扩展） |
+| 求和 | `aggregates.sum` | `sum` | `sum` | `Sum` | `sum` | — | 已落地（zig / java 为扩展） |
+| 均值 | `aggregates.mean` | `mean` | `mean` | `Mean` / `Mean2` | `mean` | — | 部分落地（子集；zig / java 为扩展） |
+| 中位数 | `aggregates.median` | `median` | `median` | `Median` | `median` | — | 已落地（zig / java 为扩展） |
+| 最大值 / 最小值 | `maximum.max` / `minimum.min` | `max` / `min` | `max` / `min` | `Max` / `Max2` / `Min` / `Min2` | `max` / `min` | — | 部分落地（子集；zig / java 为扩展） |
+| 极值下标 | `maximum.argmax` / `minimum.argmin` | `argmax` / `argmin` | `argmax` / `argmin` | `ArgMax` / `ArgMax2` / `ArgMin` / `ArgMin2` | `argmax` / `argmin` | — | 部分落地（子集；zig / java 为扩展） |
+| 标准差 / 方差 / 协方差 | `aggregates.std` / `aggregates.variance` / `aggregates.covariance` | `stddev` / `variance` / `covariance` | `std` / `variance` / `covariance` | `Std` / `Variance` / `Covariance` | `std` / `variance` / `covariance` | — | 已落地（zig / java 为扩展） |
+| 非零计数 | `aggregates.count` | `count` | `count, count_true` | `Count` | `count` / `count_true` | — | 已落地（zig / java 为扩展） |
+| 全真 / 任一为真 | `logic.all` / `logic.any` | `all` / `any` | `all` / `any` | `All` / `Any` | `all` / `any` | — | 已落地（zig / java 为扩展） |
 | 逐元素逻辑与 / 或 / 非 | `logic.logic_and` / `logic.logic_or` / `logic.logic_not` | `logic_and` / `logic_or` / `logic_not` | `logic_and` / `logic_or` / `logic_not` | `And` / `Or` / `Not` | `logic_and` / `logic_or` / `logic_not` | — | 已落地（zig / java 为扩展） |
-| 逐元素比较 | `logic.gt` / `logic.gte` / `logic.lt` / `logic.lte` / `logic_equal.equal` / `logic_equal.not_equal` | `gt` / `gte` / `lt` / `lte` / `equal` / `not_equal` | `greater` / `greater_equal` / `less` / `less_equal` / `equal` / `not_equal` | `Gt` / `Gte` / `Lt` / `Lte` / `Equal` / `NotEqual` | `gt` / `gte` / `lt` / `lte` / `equal` / `not_equal` | — | 已落地（zig / java 为扩展） |
-| 条件选择 | `where.where` | `where` | `where_select` | `Where` | `where_select` | — | 已落地（zig / java 为扩展） |
-| 等差序列 | `range.arange` / `range.linspace` / `range.range` | `arange` / `linspace` / `range` | `arange_f64, arange_i64` / `linspace` / `range_i64` | `Arange` / `Linspace` / `Range` | `arange_f64` / `arange_i64` / `linspace` / `range_i64` | — | 已落地（zig / java 为扩展） |
-| 全零 / 全一 | `zeros.zeros` / `zeros.ones` | `zeros` / `ones` | `zeros` / `ones` | `Zeros` / `Ones` | `zeros` / `ones` | — | 已落地（zig / java 为扩展） |
-| 按最长对齐 | `align.align` | `align` | `align` | `Align` | `align` | — | 已落地（zig / java 为扩展） |
-| 形状 | `shape.shape` | `shape` | `shape, shape_2d` | `Shape` | `shape` / `shape_2d` | — | 已落地（zig / java 为扩展） |
-| 重复 / 重复写入 | `repeat.repeat` | `repeat` / `repeat_into` | `repeat` | `Repeat` / `RepeatInto` | `repeat` | — | 部分落地（子集；zig / java 为扩展） |
+| 逐元素比较 | `logic.gt` / `logic.gte` / `logic.lt` / `logic.lte` / `logic.equal` / `logic.not_equal` | `gt` / `gte` / `lt` / `lte` / `equal` / `not_equal` | `greater` / `greater_equal` / `less` / `less_equal` / `equal` / `not_equal` | `Gt` / `Gte` / `Lt` / `Lte` / `Equal` / `NotEqual` | `gt` / `gte` / `lt` / `lte` / `equal` / `not_equal` | — | 已落地（zig / java 为扩展） |
+| 条件选择 | `manipulate.where` | `where` | `where_select` | `Where` | `where_select` | — | 已落地（zig / java 为扩展） |
+| 等差序列 | `construct.arange` / `construct.linspace` / `construct.range` | `arange` / `linspace` / `range` | `arange_f64, arange_i64` / `linspace` / `range_i64` | `Arange` / `Linspace` / `Range` | `arange_f64` / `arange_i64` / `linspace` / `range_i64` | — | 已落地（zig / java 为扩展） |
+| 全零 / 全一 | `construct.zeros` / `construct.ones` | `zeros` / `ones` | `zeros` / `ones` | `Zeros` / `Ones` | `zeros` / `ones` | — | 已落地（zig / java 为扩展） |
+| 按最长对齐 | `manipulate.align` | `align` | `align` | `Align` | `align` | — | 已落地（zig / java 为扩展） |
+| 形状 | `manipulate.shape` | `shape` | `shape, shape_2d` | `Shape` | `shape` / `shape_2d` | — | 已落地（zig / java 为扩展） |
+| 重复 / 重复写入 | `construct.repeat` | `repeat` / `repeat_into` | `repeat` | `Repeat` / `RepeatInto` | `repeat` | — | 部分落地（子集；zig / java 为扩展） |
 | 一维拼接 | `matrix.concat1d` | `concat1d` | `concat1d` | `Concat1D` | `concat1d` | — | 已落地（zig / java 为扩展） |
 | 二维转置 | `matrix.transpose2d` | `transpose2d` | `transpose2d` | `Transpose2D` | `transpose2d` | — | 已落地（zig / java 为扩展） |
 | 缺失值填充 | `fillna.fill` / `fillna.fill_na` | `fill` / `fill_inplace` / `fill_na` / `fill_na_inplace` | `fill` / `fill_na` | `Fill` / `FillNa` | `fill` / `fill_na` | — | 已落地（zig / java 为扩展） |
-| 累计和 | `cumsum.cumsum` | `cumsum` / `cumsum_inplace` | `cumsum` | `CumSum` | `cumsum` | — | 已落地（zig / java 为扩展） |
-| 一阶离散差分 | `diff.diff` | `diff` | `diff` | `Diff` / `V2Diff` | `diff` | — | 部分落地（子集；zig / java 为扩展） |
-| 索引平移 | `shift.shift` | `shift` | `shift` | `Shift` | `shift` | — | 已落地（zig / java 为扩展） |
+| 累计和 | `aggregates.cumsum` | `cumsum` / `cumsum_inplace` | `cumsum` | `CumSum` | `cumsum` | — | 已落地（zig / java 为扩展） |
+| 一阶离散差分 | `manipulate.diff` | `diff` | `diff` | `Diff` / `V2Diff` | `diff` | — | 部分落地（子集；zig / java 为扩展） |
+| 索引平移 | `manipulate.shift` | `shift` | `shift` | `Shift` | `shift` | — | 已落地（zig / java 为扩展） |
 | 滑动窗口 | `rolling.rolling` / `rolling.rolling_apply` | `rolling` / `rolling_apply` | `rolling` / `rolling_apply` | `Rolling` / `RollingApply` | `rolling` / `rolling_apply` | — | 已落地（zig / java 为扩展） |
 | 滚动窗口对象 | — | `Window` / `rolling_window`（`at` / `is_const`） | — | `RollingWindow` / `Any2Window` / `Window.At` / `Window.IsConst` | `rolling_window` | — | 部分落地（缺 python / rust） |
 | 周期序列 | — | `Periods`（`at` / `is_const`） | — | `Periods` / `AnyToPeriod` | `periods` | — | 部分落地（缺 python / rust） |
 | 波峰波谷 | — | `arg_rel_extrema`（`peeks_and_valleys` 在 Go 侧是空实现，未移植） | — | `PeeksAndValleys` / `ArgRelExtrema` | `peeks_and_valleys` | — | 部分落地（缺 python / rust） |
-| 两序列交叉 | `cross.cross` | `cross` / `LinerTrend` / `TrendState` | `cross` | `Cross` | `cross` | — | 已落地（zig / java 为扩展） |
+| 两序列交叉 | `slope.cross` | `cross` / `LinerTrend` / `TrendState` | `cross` | `Cross` | `cross` | — | 已落地（zig / java 为扩展） |
 | 频率解析 / 日期序列 | `freq.parse_freq` / `freq.date_range` | `parse_freq` / `date_range` | `parse_freq` / `date_range` | `ParseFreq` / `DateRange` | `parse_freq` / `date_range` | — | 已落地（zig / java 为扩展） |
-| 点积 | `dot.dot1d` / `matrix.dot2d` / `matrix.dot2d1` | `dot1d` / `matmul` / `dot2d` / `dot2d_v1` / `dot2d1` | `dot1d` / `dot2d` / `dot2d1` | `Dot` / `Dot1D` / `Dot2D` / `Dot2D1` / `Dot2D1_v2` / `Dot2D_V1` / `Dot_v1` | `dot1d` / `dot2d` / `dot2d1` | — | 部分落地（子集；zig / java 为扩展） |
+| 点积 | `matrix.dot1d` / `matrix.dot2d` / `matrix.dot2d1` | `dot1d` / `matmul` / `dot2d` / `dot2d_v1` / `dot2d1` | `dot1d` / `dot2d` / `dot2d1` | `Dot` / `Dot1D` / `Dot2D` / `Dot2D1` / `Dot2D1_v2` / `Dot2D_V1` / `Dot_v1` | `dot1d` / `dot2d` / `dot2d1` | — | 部分落地（子集；zig / java 为扩展） |
 | 矩阵求逆 | `matrix.inverse` | `inverse` | `inverse` | `Inverse` | `inverse` | — | 已落地（zig / java 为扩展） |
 | 多项式拟合 / 求值 | `polynomial.poly_fit` / `polynomial.poly_val` | `poly_fit` / `poly_val` | `poly_fit` / `poly_val` | `PolyFit` / `PolyVal` | `poly_fit` / `poly_val` | — | 已落地（zig / java 为扩展） |
-| 直线方程与角度 | `slope.slope` / `slope.slope_to_degrees` / `slope.degrees_to_slope` / `line.calculate_line_equation` / `slope.triangle_bevel` | `slope` / `triangle_bevel` / `degrees_to_slope` / `slope_to_degrees` / `calculate_line_equation` / `Line`（`radian` / `degrees` / `angle` / `equation` / `distance` / `horizontal_distance` / `vertical_distance` / `shortest_distance` / `parallel_line` / `symmetric_parallel_line` / `x` / `y` / `incr` / `intersect`） | `slope` / `slope_to_degrees` / `degrees_to_slope` / `calculate_line_equation` / `triangle_bevel` | `Slope` / `SlopeToDegrees` / `DegreesToSlope` / `CalculateLineEquation` / `TriangleBevel` | `slope` / `slope_to_degrees` / `degrees_to_slope` / `calculate_line_equation` / `triangle_bevel` | — | 已落地（zig / java 为扩展） |
-| 趋势线拟合 | `line.fit_line` | `fit_line`（`Line::extend` / `Line::analyze`） | `fit_line` | `FitLine` / `Line.*`（`Analyze` / `Extend` / `Angle` / `Incr` / `X` / `Y` …） | `fit_line` | — | 部分落地（子集；zig / java 为扩展） |
+| 直线方程与角度 | `slope.slope` / `slope.slope_to_degrees` / `slope.degrees_to_slope` / `slope.calculate_line_equation` / `slope.triangle_bevel` | `slope` / `triangle_bevel` / `degrees_to_slope` / `slope_to_degrees` / `calculate_line_equation` / `Line`（`radian` / `degrees` / `angle` / `equation` / `distance` / `horizontal_distance` / `vertical_distance` / `shortest_distance` / `parallel_line` / `symmetric_parallel_line` / `x` / `y` / `incr` / `intersect`） | `slope` / `slope_to_degrees` / `degrees_to_slope` / `calculate_line_equation` / `triangle_bevel` | `Slope` / `SlopeToDegrees` / `DegreesToSlope` / `CalculateLineEquation` / `TriangleBevel` | `slope` / `slope_to_degrees` / `degrees_to_slope` / `calculate_line_equation` / `triangle_bevel` | — | 已落地（zig / java 为扩展） |
+| 趋势线拟合 | `slope.fit_line` | `fit_line`（`Line::extend` / `Line::analyze`） | `fit_line` | `FitLine` / `Line.*`（`Analyze` / `Extend` / `Angle` / `Incr` / `X` / `Y` …） | `fit_line` | — | 部分落地（子集；zig / java 为扩展） |
 | 点 / 数据点 | — | `Point` / `DataPoint` / `new_point`（`add` / `to_data_point` / `to_point`） | — | `Point` / `NewPoint` / `DataPoint` / `Point.Add` | `new_point` / `Point` / `DataPoint` | — | 部分落地（缺 python / rust） |
 | 关联趋势 | — | `LinerTrend`（`x` / `state`） | — | `LinerTrend` | — | — | 部分落地（缺 python / rust） |
 | 正态分布分位 | `ztable.find_percent` / `ztable.find_zscore` | `find_percent` / `find_zscore` | — | `FindPercent` / `FindZScore` | `find_percent` / `find_zscore` | — | 部分落地（缺 rust） |
 | 置信区间换算 | `ztable.confidence_interval_to_zscore` / `ztable.zscore_to_confidence_interval` | `confidence_interval_to_zscore` / `zscore_to_confidence_interval` | — | `ConfidenceIntervalToZscore` / `ZscoreToConfidenceInterval` | `confidence_interval_to_zscore` / `zscore_to_confidence_interval` | — | 部分落地（缺 rust） |
-| 类型零值 / 无效值 | `type_dtype.type_default` / `decimals.is_nan` | `type_default` / `nan` / `is_nan` | `type_default` / `is_nan` | `TypeDefault` / `NaN` / `DTypeIsNaN` / `Float32NaN` / `Float64NaN` | `type_default` / `is_nan` | — | 部分落地（子集；zig / java 为扩展） |
+| 类型零值 / 无效值 | `type.type_default` / `decimals.is_nan` | `type_default` / `nan` / `is_nan` | `type_default` / `is_nan` | `TypeDefault` / `NaN` / `DTypeIsNaN` / `Float32NaN` / `Float64NaN` | `type_default` / `is_nan` | — | 部分落地（子集；zig / java 为扩展） |
 | `any` 转数值 | — | `to_bool` / `to_string`（值重载，无 `any` 分派） | — | `AnyToInt32` / `AnyToInt64` / `AnyToFloat32` / `AnyToFloat64` / `AnyToBool` / `AnyToString` | `any_to_bool` / `any_to_int32` / `any_to_int64` / `any_to_float32` / `any_to_float64` / `any_to_string` | — | 部分落地（缺 python / rust） |
-| 字符串解析 | `type_generic.parse_bool, type_generic.parse_int32, type_generic.parse_int64, type_generic.parse_float32, type_generic.parse_float64` | `parse_bool` / `parse_int32` / `parse_int64` / `parse_float32` / `parse_float64` / `generic_parse`（目标类型由模板形参给出，`GenericParse[T]` 的对位） | — | `ParseBool` / `ParseInt32` / `ParseInt64` / `ParseFloat32` / `ParseFloat64` / `GenericParse` | `parse_bool` / `parse_int32` / `parse_int64` / `parse_float32` / `parse_float64` / `generic_parse` | — | 部分落地（缺 rust） |
-| 切片类型转换 | `type_bool.slice_to_bool` / `type_integer.slice_to_int` / `type_float32.slice_to_float32` / `x32.vek.slice_to_float64` / `x32.vek.slice_float_to_int` / `type_dtype.dtype2int` | `slice_to_bool` / `slice_to_string` / `slice_to_ints` / `slice_to_float32` / `slice_to_float64` / `slice_float_to_int32` / `slice_float_to_int64`（`Slice2DType` / `DType2Int` 分别是 `slice_to_float64` / `slice_float_to_int32` 的同义包装，按「一个功能一个导出符号」不另设） | `floats_to_int32, floats_to_int64` / `dtype2int` | `SliceToBool` / `SliceToInts` / `SliceToFloat32` / `SliceToFloat64` / `SliceToString` / `SliceFloatToInt32` / `SliceFloatToInt64` / `Slice2DType` / `DType2Int` | `slice_to_bool` / `slice_to_string` / `slice_to_int` / `slice_to_float32` / `slice_to_float64` / `floats_to_int32` / `floats_to_int64` / `dtype2int` | — | 部分落地（子集；zig / java 为扩展） |
-| 布尔与数值互转 | `type_bool.bool_to_int64, type_bool.bool_to_float64` | `bool_to_int` / `bool_to_int32` / `bool_to_int64` / `bool_to_float32` / `bool_to_float64` / `bool_to_string` | `bool_to_i64, bool_to_f64, bools_to_f64` | `BoolToInt` / `BoolToInt32` / `BoolToInt64` / `BoolToFloat32` / `BoolToFloat64` / `BoolToString` | `bool_to_i64` / `bool_to_f64` / `bools_to_f64` | — | 部分落地（子集；zig / java 为扩展） |
-| 字符串判空 / 判真 | `type_strings.is_empty, type_strings.string_is_true, type_strings.string_is_false, type_strings.string_is_nan` | `is_empty` / `string_is_true` / `string_is_false` / `string_is_nan` | — | `IsEmpty` / `StringIsTrue` / `StringIsFalse` / `StringIsNaN` | `is_empty` / `string_is_true` / `string_is_false` / `string_is_nan` | — | 部分落地（缺 rust） |
+| 字符串解析 | `type.parse_bool, type.parse_int32, type.parse_int64, type.parse_float32, type.parse_float64` | `parse_bool` / `parse_int32` / `parse_int64` / `parse_float32` / `parse_float64` / `generic_parse`（目标类型由模板形参给出，`GenericParse[T]` 的对位） | — | `ParseBool` / `ParseInt32` / `ParseInt64` / `ParseFloat32` / `ParseFloat64` / `GenericParse` | `parse_bool` / `parse_int32` / `parse_int64` / `parse_float32` / `parse_float64` / `generic_parse` | — | 部分落地（缺 rust） |
+| 切片类型转换 | `convert.slice_to_bool` / `convert.slice_to_int` / `convert.slice_to_float32` / `x32.vek.slice_to_float64` / `x32.vek.slice_float_to_int` / `type.dtype2int` | `slice_to_bool` / `slice_to_string` / `slice_to_ints` / `slice_to_float32` / `slice_to_float64` / `slice_float_to_int32` / `slice_float_to_int64`（`Slice2DType` / `DType2Int` 分别是 `slice_to_float64` / `slice_float_to_int32` 的同义包装，按「一个功能一个导出符号」不另设） | `floats_to_int32, floats_to_int64` / `dtype2int` | `SliceToBool` / `SliceToInts` / `SliceToFloat32` / `SliceToFloat64` / `SliceToString` / `SliceFloatToInt32` / `SliceFloatToInt64` / `Slice2DType` / `DType2Int` | `slice_to_bool` / `slice_to_string` / `slice_to_int` / `slice_to_float32` / `slice_to_float64` / `floats_to_int32` / `floats_to_int64` / `dtype2int` | — | 部分落地（子集；zig / java 为扩展） |
+| 布尔与数值互转 | `convert.bool_to_int64, convert.bool_to_float64` | `bool_to_int` / `bool_to_int32` / `bool_to_int64` / `bool_to_float32` / `bool_to_float64` / `bool_to_string` | `bool_to_i64, bool_to_f64, bools_to_f64` | `BoolToInt` / `BoolToInt32` / `BoolToInt64` / `BoolToFloat32` / `BoolToFloat64` / `BoolToString` | `bool_to_i64` / `bool_to_f64` / `bools_to_f64` | — | 部分落地（子集；zig / java 为扩展） |
+| 字符串判空 / 判真 | `convert.is_empty, convert.string_is_true, convert.string_is_false, convert.string_is_nan` | `is_empty` / `string_is_true` / `string_is_false` / `string_is_nan` | — | `IsEmpty` / `StringIsTrue` / `StringIsFalse` / `StringIsNaN` | `is_empty` / `string_is_true` / `string_is_false` / `string_is_nan` | — | 部分落地（缺 rust） |
 | 泛型与反射工具 | — | `generic_parse`（`GenericParse` 的字符串入口；`AnyToGeneric` 的数值入口由 `slice_to_*` / `to_bool` / `to_string` 覆盖，反射部分不设） | — | `AnyToGeneric` / `AnyToSlice` / `Any2DType` / `CheckoutRawType` / `ExtractValueFromPointer` | `generic_parse` / `any2dtype` | — | 部分落地（缺 python / rust） |
 | 格式化与诊断 | — | 异常族 `Error` / `UnsupportedType` / `TypeError` / `RangeError` / `InvalidWindow` / `LengthMismatch` / `EmptyInput` / `DomainError` | — | `DefaultFormatter` / `PrintString` / `PanicTrace` / `TypeError` / `ErrUnsupportedType` / `ErrRange` / `ErrInvalidWindow` | — | — | 部分落地（缺 python / rust） |
 | 加速开关 | — | —（无运行期开关） | — | `GetAvx2Enabled` / `SetAvx2Enabled` | `get_avx2_enabled` / `set_avx2_enabled` | — | 部分落地（缺 python / c++ / rust） |
@@ -208,7 +208,7 @@ C++ 用例按**语义族**合并成 23 个文件（`arithmetics_test.cpp` / `agg
 | `fit_line` 的失败返回 | 单点输入返回 `intercept = y[0]` 的水平线同时标记失败（`std::pair<Line,bool>`），C++ 照此保留 | 复核 Python spec 时确认失败位与半成品是否都要保留 | §2 | 待建单 | 低 |
 | Python spec 收口 | 122 / 134 行已落地，余 12 行不适用（理由逐行写在 `note`） | 若要继续收口，先给字符串解析 / 切片转换补 fixture；当前无技术阻塞 | §1 / §2 | 已解决（余 12 行不适用） |
 | 扩 Rust 覆盖面 | crate 已通过 165 个 fixture，覆盖 112 / 134 行；缺类型转换与解析族、字符串判定、`rolling_window` / `Periods` / `Point`、`sincos` 等 22 行 | 按 `NAME-MAP.tsv` 逐行补，B3 在 pandas 仓库 | §1 / §2 | #21 | 中 |
-| Zig 覆盖面 | 已落地 134 / 134 行（66 个模块，165 个 fixture 全过） | 无缺口 | §1 / §2 | 已解决 |
+| Zig 覆盖面 | 已落地 134 / 134 行（24 个模块，165 个 fixture 全过） | 无缺口 | §1 / §2 | 已解决 |
 | C++ 对拍覆盖 | `num_fixture_conform` 已全量接入 165 个样本；无 fixture 的转换族与 mat4mul 不在范围 | 新增 fixture 时同步扩展分派 | §4.6 | #27 | 低 |
 | C++ 打包与导出 | `conan create` 与 `cmake --install` 未落地，`num_core` 只能源码内使用 | 安装布局要与扁平目录一起设计（头文件按 `num/` 前缀导出） | §3 | #11 | 中 |
 | C++ 指令集分发 | 只按编译器基线下发，未做运行期多版本分发（Go 侧有 `UseAVX2` 开关与两套内核） | 需要 CMake 多目标编译 + 运行期 `__builtin_cpu_supports` / `IsProcessorFeaturePresent` 探测；会牺牲老 CPU 兼容，须先定策略 | §2 精度与平台 | #11 | 中 |
@@ -219,4 +219,4 @@ C++ 用例按**语义族**合并成 23 个文件（`arithmetics_test.cpp` / `agg
 | 提升覆盖率并设门槛 | 语句覆盖 42.1%，仓库未设门槛；`window_test.go` 只有基准、无 `Test` | 无技术阻塞，待排期 | §4.2 | 待建单 | 中 |
 | 登记基准基线 | 46 个 `Benchmark*` 均无基线值与环境说明 | 需固定一台基准机，并写明 CPU / OS / commit | §4.5 | 待建单 | 中 |
 | 引入重复度检测 | 仓库无重复度工具与阈值配置 | 无技术阻塞，待排期 | §4.3 | 待建单 | 低 |
-| 逐功能 `.md` 是否拆分 | 当前整包共用 `num.md`；若后续按语义拆出 `abs.md` / `dot.md` 等，须同步删减 §2 对应行 | 待评审确定粒度 | §2 | 待建单 | 低 |
+| 逐功能 `.md` 是否拆分 | 当前整包共用 `num.md`；若后续按语义拆出 `elementwise.md` / `matrix.md` 等，须同步删减 §2 对应行 | 待评审确定粒度 | §2 | 待建单 | 低 |

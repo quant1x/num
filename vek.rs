@@ -1,7 +1,7 @@
 //! 对应 x32/vek.go 与 x64/vek.go 的标量、距离、分位与变换族。
 
 use crate::float::Float;
-use crate::logic_any::any;
+use crate::logic::any;
 use crate::support::at_or_false;
 
 /// ceil 逐元素向上取整。
@@ -111,54 +111,32 @@ pub fn none(x: &[bool]) -> bool {
 
 /// norm 欧氏范数。
 pub fn norm<T: Float>(x: &[T]) -> T {
-    let mut total = T::zero();
-    for value in x {
-        total += *value * *value;
-    }
-    total.sqrt()
+    T::simd_dot(x, x).sqrt()
 }
 
 /// manhattan_norm 曼哈顿范数。
 pub fn manhattan_norm<T: Float>(x: &[T]) -> T {
-    let mut total = T::zero();
-    for value in x {
-        total += value.abs();
-    }
-    total
+    T::simd_abs_sum(x)
 }
 
 /// distance 欧氏距离；长度不等 panic（与 Go 的 checkEqualLength 一致）。
 pub fn distance<T: Float>(x: &[T], y: &[T]) -> T {
     assert_eq!(x.len(), y.len(), "序列长度不一致");
-    let mut total = T::zero();
-    for (left, right) in x.iter().zip(y.iter()) {
-        let delta = *left - *right;
-        total += delta * delta;
-    }
-    total.sqrt()
+    T::simd_sq_dist(x, y).sqrt()
 }
 
 /// manhattan_distance 曼哈顿距离；长度不等 panic。
 pub fn manhattan_distance<T: Float>(x: &[T], y: &[T]) -> T {
     assert_eq!(x.len(), y.len(), "序列长度不一致");
-    let mut total = T::zero();
-    for (left, right) in x.iter().zip(y.iter()) {
-        total += (*left - *right).abs();
-    }
-    total
+    T::simd_abs_diff_sum(x, y)
 }
 
 /// cosine_similarity 余弦相似度；长度不等 panic。
 pub fn cosine_similarity<T: Float>(x: &[T], y: &[T]) -> T {
     assert_eq!(x.len(), y.len(), "序列长度不一致");
-    let mut dot = T::zero();
-    let mut norm_x = T::zero();
-    let mut norm_y = T::zero();
-    for (left, right) in x.iter().zip(y.iter()) {
-        dot += *left * *right;
-        norm_x += *left * *left;
-        norm_y += *right * *right;
-    }
+    let dot = T::simd_dot(x, y);
+    let norm_x = T::simd_dot(x, x);
+    let norm_y = T::simd_dot(y, y);
     dot / (norm_x * norm_y).sqrt()
 }
 

@@ -6,10 +6,11 @@
 - `dot2d1`：矩阵乘向量；
 - `inverse`：Gauss-Jordan 求逆，奇异矩阵抛 `ValueError`。
 
-矩阵一律用「行列表」表示（`[[1,2],[3,4]]`），需要扁平形态时由调用方展平。
-"""
+矩阵一律用「行列表」表示（`[[1,2],[3,4]]`），需要扁平形态时由调用方展平。"""
 
 from __future__ import annotations
+
+from collections.abc import Sequence
 
 
 def concat1d(a, b, c) -> list[list[float]]:
@@ -79,3 +80,18 @@ def inverse(a) -> list[list[float]]:
                 augmented[row] = [current - factor * base
                                   for current, base in zip(augmented[row], augmented[column])]
     return [row[size:] for row in augmented]
+
+# 一维点积（spec）。
+#
+# 口径（与 Go 的 `Dot1D` 一致）：按 `a` 的长度顺序累加 `a[i] * b[i]`；
+# 长度不等抛 `ValueError`（Go 侧是 panic 或静默截断，Python 选择显式失败）。
+
+
+def dot1d(a: Sequence[float], b: Sequence[float]) -> float:
+    """返回 a 与 b 的内积。"""
+    if len(a) != len(b):
+        raise ValueError("dot1d: 两条序列长度不一致")
+    total = 0.0
+    for left, right in zip(a, b):
+        total += left * right
+    return total

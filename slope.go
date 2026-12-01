@@ -1,6 +1,10 @@
 package num
 
-import "math"
+import (
+	"cmp"
+	"errors"
+	"math"
+)
 
 const (
 	// 1度=多少弧度
@@ -382,4 +386,224 @@ func FitLine(x, y []float64) (Line, bool) {
 	}
 
 	return line, true
+}
+
+// 趋势变化
+const (
+	Unchanged       = 0  // 趋势不变
+	BreakThrough    = 1  // break through 突破
+	FallDrastically = -1 // fall drastically 跌破
+)
+
+// LinerTrend 线性趋势
+type LinerTrend struct {
+	X     int // 索引
+	State int // 状态
+}
+
+// Cross 上穿和下穿
+//
+//	a 上穿或者下穿b的状态集合
+func Cross[E Number](a, b []E) []LinerTrend {
+	length := len(a)
+	list := make([]LinerTrend, length)
+	count := 0
+	for i := 1; i < length; i++ {
+		front := i - 1
+		current := i
+		if a[front] < b[front] && a[current] > b[current] {
+			// a 上穿 b
+			list[count] = LinerTrend{X: current, State: BreakThrough}
+			count++
+		} else if a[front] > b[front] && a[current] < b[current] {
+			// a 下穿 b
+			list[count] = LinerTrend{X: current, State: FallDrastically}
+			count++
+		}
+	}
+	list = list[:count]
+	return list
+}
+
+// QuantizationFactor 量化因子接口
+type QuantizationFactor interface {
+	// Normalize 归一化, 标准化, 数据预处理
+	Normalize()
+}
+
+func PeeksAndValleys[E Number](x []E) (peeks, valleys []int) {
+	return
+}
+
+// 波浪 wave 波峰波谷
+type wave struct {
+	data        []float64 // 原始数据
+	diff        []int     // 一阶差分
+	peakIndex   []int     // 波峰位置存储
+	valleyIndex []int     // 波谷位置存储
+	peakCount   int       // 所识别的波峰计数
+	valleyCount int       // 所识别的波谷计数
+}
+
+// InitPV 创建并初始化波峰波谷
+func initWave(data []float64) *wave {
+	n := len(data)
+	if n == 0 {
+		return nil
+	}
+	pv := wave{
+		data:        data,
+		diff:        make([]int, n),
+		peakIndex:   make([]int, n),
+		valleyIndex: make([]int, n),
+	}
+	for i := 0; i < n; i++ {
+		pv.diff[i] = 0
+		pv.peakIndex[i] = -1
+		pv.valleyIndex[i] = -1
+	}
+	pv.peakCount = 0
+	pv.valleyCount = 0
+	return &pv
+}
+
+// Normalize 归一化, 预处理
+// 前向差分
+func (this *wave) Normalize() {
+	n := len(this.data)
+	//step 1: 首先进行前向差分，并归一化
+	for i := 0; i < n-1; i++ {
+		c := this.data[i]
+		b := this.data[i+1]
+		if b-c > 0 {
+			this.diff[i] = 1
+		} else if b-c < 0 {
+			this.diff[i] = -1
+		} else {
+			this.diff[i] = 0
+		}
+		this.diff[i] = cmp.Compare(b, c)
+	}
+}
+
+// Find 找波峰波谷
+func (this *wave) Find() {
+	n := len(this.data)
+	//step 1: 首先进行前向差分，并归一化
+	for i := 0; i < n-1; i++ {
+		c := this.data[i]
+		b := this.data[i+1]
+		sampleDiff := b - c
+		if sampleDiff > 0 {
+			this.diff[i] = 1
+		} else if sampleDiff < 0 {
+			this.diff[i] = -1
+		} else {
+			this.diff[i] = 0
+		}
+	}
+
+	// step 2: 对相邻相等的点进行领边坡度处理
+	for i := 0; i < n-1; i++ {
+		if this.diff[i] == 0 {
+			if i == (n - 2) {
+				if this.diff[i-1] >= 0 {
+					this.diff[i] = 1
+				} else {
+					this.diff[i] = -1
+				}
+			} else {
+				if this.diff[i+1] >= 0 {
+					this.diff[i] = 1
+				} else {
+					this.diff[i] = -1
+				}
+			}
+		}
+	}
+	// step 3: 对相邻相等的点进行领边坡度处理
+	for i := 0; i < n-1; i++ {
+		sampleDiff := this.diff[i+1] - this.diff[i]
+		if sampleDiff == -2 {
+			// 波峰识别
+			this.peakIndex[this.peakCount] = i + 1
+			this.peakCount++
+		} else if sampleDiff == 2 {
+			// 波谷识别
+			this.valleyIndex[this.valleyCount] = i + 1
+			this.valleyCount++
+		}
+	}
+}
+
+// adjustIndex 处理索引越界，根据mode返回有效索引
+func adjustIndex(i, length int, mode string) int {
+	if length == 0 {
+		return 0
+	}
+	if i < 0 {
+		switch mode {
+		case "clip":
+			return 0
+		case "wrap":
+			return (i%length + length) % length
+		default:
+			return 0 // 默认为clip模式
+		}
+	} else if i >= length {
+		switch mode {
+		case "clip":
+			return length - 1
+		case "wrap":
+			return i % length
+		default:
+			return length - 1 // 默认为clip模式
+		}
+	}
+	return i
+}
+
+// ArgRelExtrema 检测数据中的相对极值点
+func ArgRelExtrema(data []float64, comparator func(a, b float64) bool, order int, mode string) ([]bool, error) {
+	if order < 1 {
+		return nil, errors.New("order必须为大于等于1的整数")
+	}
+
+	dataLen := len(data)
+	results := make([]bool, dataLen)
+	for i := range results {
+		results[i] = true
+	}
+
+	for shift := 1; shift <= order; shift++ {
+		anyTrue := false
+		for i := 0; i < dataLen; i++ {
+			// 计算左右偏移后的索引
+			plusIndex := adjustIndex(i+shift, dataLen, mode)
+			minusIndex := adjustIndex(i-shift, dataLen, mode)
+
+			// 比较当前值与左右值
+			current := data[i]
+			plusVal := data[plusIndex]
+			minusVal := data[minusIndex]
+
+			// 应用比较函数
+			cmpPlus := comparator(current, plusVal)
+			cmpMinus := comparator(current, minusVal)
+
+			// 更新结果数组
+			results[i] = results[i] && cmpPlus && cmpMinus
+
+			if results[i] {
+				anyTrue = true
+			}
+		}
+
+		// 如果所有结果都为false，提前终止
+		if !anyTrue {
+			break
+		}
+	}
+
+	return results, nil
 }

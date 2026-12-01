@@ -1,6 +1,7 @@
-//! 与 matrix.go 同语义：拼接、转置与求逆。
+//! 与 matrix.go 同语义：线代与点积族。
 
 const std = @import("std");
+const support = @import("support.zig");
 
 /// 三条等长序列逐元素拼成 n×3 矩阵（列式）。
 pub fn concat1d(comptime T: type, allocator: std.mem.Allocator, a: []const T, b: []const T, c: []const T) ![][]T {
@@ -50,5 +51,53 @@ pub fn inverse(allocator: std.mem.Allocator, a: []const []const f64) ![][]f64 {
     }
     const out = try allocator.alloc([]f64, n);
     for (0..n) |row| out[row] = try allocator.dupe(f64, aug[row][n..]);
+    return out;
+}
+
+/// 按第一个操作数长度对齐，第二个短补 NaN。
+pub fn dot1d(comptime T: type, x: []const T, y: []const T) T {
+    support.assert_float(T);
+    if (x.len == y.len) {
+        return support.reduce2(T, .dot, x, y);
+    }
+    // 长度不一致时按 Go 的补位口径逐元素算：缺位是 NaN，结果必然传播为 NaN。
+    var total: T = 0;
+    for (x, 0..) |value, index| {
+        total += value * support.at_or_nan(T, y, index);
+    }
+    return total;
+}
+
+pub fn dot2d(allocator: std.mem.Allocator, a: []const []const f64, b: []const []const f64) ![][]f64 {
+    std.debug.assert(a.len > 0 and b.len > 0);
+    std.debug.assert(a[0].len == b.len);
+    const rows = a.len;
+    const cols = b[0].len;
+    const out = try allocator.alloc([]f64, rows);
+    errdefer allocator.free(out);
+    for (0..rows) |i| {
+        out[i] = try allocator.alloc(f64, cols);
+        for (0..cols) |j| {
+            var total: f64 = 0;
+            for (0..b.len) |k| {
+                total += a[i][k] * b[k][j];
+            }
+            out[i][j] = total;
+        }
+    }
+    return out;
+}
+
+pub fn dot2d1(allocator: std.mem.Allocator, a: []const []const f64, v: []const f64) ![]f64 {
+    std.debug.assert(a.len > 0);
+    std.debug.assert(a[0].len == v.len);
+    const out = try allocator.alloc(f64, a.len);
+    for (a, 0..) |row, i| {
+        var total: f64 = 0;
+        for (row, v) |left, right| {
+            total += left * right;
+        }
+        out[i] = total;
+    }
     return out;
 }

@@ -1,8 +1,7 @@
 // 安装包冒烟：只用 `find_package(num)` 暴露的头文件与库，不碰源码树。
 #include <cstdio>
 
-#include <num/sum.h>
-#include <num/mean.h>
+#include <num/aggregates.h>
 
 int main() {
     const num::Vector<double> x = {1.0, 2.0, 3.0, 4.0};

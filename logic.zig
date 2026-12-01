@@ -1,4 +1,4 @@
-//! 与 logic.go 同语义：逐元素比较、逻辑与 / 或 / 非。
+//! 与 logic.go 同语义：比较与逻辑族。
 
 const std = @import("std");
 const support = @import("support.zig");
@@ -67,6 +67,42 @@ pub fn logic_not(allocator: std.mem.Allocator, x: []const bool) ![]bool {
     const out = try allocator.alloc(bool, x.len);
     for (x, 0..) |value, index| {
         out[index] = !value;
+    }
+    return out;
+}
+
+/// 空输入为 true。
+pub fn all(x: []const bool) bool {
+    for (x) |value| {
+        if (!value) return false;
+    }
+    return true;
+}
+
+/// 空输入为 false。
+pub fn any(x: []const bool) bool {
+    for (x) |value| {
+        if (value) return true;
+    }
+    return false;
+}
+
+/// 按第一个操作数长度对齐；NaN 与自身比较为 false。
+pub fn equal(comptime T: type, allocator: std.mem.Allocator, x: []const T, y: []const T) ![]bool {
+    support.assert_float(T);
+    const out = try allocator.alloc(bool, x.len);
+    for (0..x.len) |index| {
+        out[index] = x[index] == support.at_or_nan(T, y, index);
+    }
+    return out;
+}
+
+/// NaN 与自身比较为 true。
+pub fn not_equal(comptime T: type, allocator: std.mem.Allocator, x: []const T, y: []const T) ![]bool {
+    support.assert_float(T);
+    const out = try allocator.alloc(bool, x.len);
+    for (0..x.len) |index| {
+        out[index] = x[index] != support.at_or_nan(T, y, index);
     }
     return out;
 }

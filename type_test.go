@@ -2,6 +2,7 @@ package num
 
 import (
 	"fmt"
+	"reflect"
 	"testing"
 )
 
@@ -35,4 +36,28 @@ func Test_anyToGeneric(t *testing.T) {
 	fmt.Println(AnyToGeneric[int]("aa"))
 	fmt.Println(AnyToGeneric[int]("tt"))
 	fmt.Println(AnyToGeneric[int](3.00))
+}
+
+func TestCheckoutRawType(t *testing.T) {
+	type args struct {
+		frame any
+	}
+	tests := []struct {
+		name string
+		args args
+		want reflect.Kind
+	}{
+		{
+			name: "ints",
+			args: args{frame: []float64{0}},
+			want: reflect.Float64,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := CheckoutRawType(tt.args.frame); got != tt.want {
+				t.Errorf("CheckoutRawType() = %v, want %v", got, tt.want)
+			}
+		})
+	}
 }

@@ -511,3 +511,29 @@ test "机制文件：错误、极值、ndarray、vector、分发" {
     defer allocator.free(empty);
     try std.testing.expectEqual(@as(usize, 0), empty.len);
 }
+
+test "SIMD: f32 路径与块边界" {
+    const allocator = std.testing.allocator;
+
+    // f32 的向量块是 8 个元素，逐个覆盖块边界与尾部。
+    for ([_]usize{ 1, 7, 8, 9, 17, 33 }) |n| {
+        const x = try allocator.alloc(f32, n);
+        defer allocator.free(x);
+        const y = try allocator.alloc(f32, n);
+        defer allocator.free(y);
+        for (0..n) |i| {
+            x[i] = @floatFromInt(i);
+            y[i] = 2;
+        }
+
+        const sum = try num.add(f32, allocator, x, y);
+        defer allocator.free(sum);
+        const dot = num.dot1d(f32, x, y);
+        const total = num.sum(f32, x);
+        for (0..n) |i| {
+            try std.testing.expectApproxEqAbs(@as(f32, @floatFromInt(i)) + 2, sum[i], 1e-5);
+        }
+        try std.testing.expectApproxEqAbs(total, @as(f32, @floatFromInt(n * (n - 1) / 2)), 1e-3);
+        try std.testing.expectApproxEqAbs(dot, @as(f32, @floatFromInt(n * (n - 1))), 1e-3);
+    }
+}

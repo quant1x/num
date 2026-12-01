@@ -23,7 +23,7 @@ if str(ROOT.parent) not in sys.path:
     sys.path.insert(0, str(ROOT.parent))
 
 import num  # noqa: E402  (路径注入后再导入)
-from num import matrix, range as sequence, shape as shape_module  # noqa: E402
+from num import construct, matrix, shape  # noqa: E402
 from num.x32 import vek  # noqa: E402
 
 
@@ -168,7 +168,7 @@ DISPATCH = {
     "quantile": lambda data: vek.quantile(
         values_of(data, "x"), float(np.asarray(data["q"]).reshape(-1)[0])
     ),
-    "shape": lambda data: shape_module.shape(matrix_of(data, "x")),
+    "shape": lambda data: shape(matrix_of(data, "x")),
     "concat1d": lambda data: matrix.concat1d(
         values_of(data, "a"), values_of(data, "b"), values_of(data, "c")
     ),
@@ -178,18 +178,18 @@ DISPATCH = {
     "matmul": lambda data: matrix.matmul(matrix_of(data, "x"), matrix_of(data, "y")),
     "inverse": lambda data: matrix.inverse(matrix_of(data, "a")),
     "mat4mul": lambda data: matrix.mat4mul(matrix_of(data, "x"), matrix_of(data, "y")),
-    "arange": lambda data: sequence.arange(
+    "arange": lambda data: construct.arange(
         float(np.asarray(data["start"]).reshape(-1)[0]),
         float(np.asarray(data["end"]).reshape(-1)[0]),
         float(np.asarray(data["step"]).reshape(-1)[0]),
     ),
-    "linspace": lambda data: sequence.linspace(
+    "linspace": lambda data: construct.linspace(
         float(np.asarray(data["start"]).reshape(-1)[0]),
         float(np.asarray(data["end"]).reshape(-1)[0]),
         int(np.asarray(data["n"]).reshape(-1)[0]),
         bool(np.asarray(data["endpoint"]).reshape(-1)[0]),
     ),
-    "range": lambda data: sequence.range(int(np.asarray(data["n"]).reshape(-1)[0])),
+    "range": lambda data: construct.range(int(np.asarray(data["n"]).reshape(-1)[0])),
     "rolling": lambda data: num.rolling(
         values_of(data, "x"), window_of(data, "window"), optional_int(data, "min_periods")
     ),
